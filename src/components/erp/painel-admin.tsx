@@ -695,42 +695,42 @@ function TelaLoginAdmin({
           <div className="w-full max-w-sm space-y-8">
             <div className="lg:hidden text-center space-y-4">
               <img src="/logo-admin.png" alt="Logo" className="h-20 w-auto mx-auto object-contain" />
-              <h2 className="text-xl font-bold text-gray-900">Painel Admin</h2>
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white">Painel Admin</h2>
             </div>
 
             <div className="hidden lg:block space-y-1">
-              <h2 className="text-2xl font-bold text-gray-900">Entrar</h2>
-              <p className="text-sm text-gray-500">Acesso exclusivo do gestor do sistema</p>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Entrar</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Acesso exclusivo do gestor do sistema</p>
             </div>
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Usuario</Label>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Usuario</Label>
                 <Input
                   placeholder="admin"
                   value={usuario}
                   onChange={(e) => setUsuario(e.target.value)}
-                  className="h-12 text-sm rounded-xl border-gray-200 focus-visible:ring-gray-400"
+                  className="h-12 text-sm rounded-xl border-gray-200 dark:border-gray-600 dark:bg-gray-800 text-gray-900 dark:text-white focus-visible:ring-gray-400"
                   onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                   autoFocus
                 />
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Senha</Label>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Senha</Label>
                 <div className="relative">
                   <Input
                     type={mostrarSenha ? "text" : "password"}
                     placeholder="Sua senha"
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
-                    className="pr-11 h-12 text-sm rounded-xl border-gray-200 focus-visible:ring-gray-400"
+                    className="pr-11 h-12 text-sm rounded-xl border-gray-200 dark:border-gray-600 dark:bg-gray-800 text-gray-900 dark:text-white focus-visible:ring-gray-400"
                     onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                   />
                   <button
                     type="button"
                     onClick={() => setMostrarSenha(!mostrarSenha)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
                   >
                     {mostrarSenha ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
