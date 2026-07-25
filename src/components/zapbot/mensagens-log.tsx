@@ -120,7 +120,7 @@ export function ZapBotMensagens() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Mensagens</h2>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
             Log de todas as mensagens recebidas e enviadas
           </p>
         </div>
@@ -238,7 +238,7 @@ export function ZapBotMensagens() {
                 <div
                   key={msg.id}
                   className={`flex items-start gap-3 p-3 hover:bg-gray-50 transition-colors ${
-                    msg.tipo === "recebida" ? "" : "bg-gray-50/50"
+                    msg.tipo === "recebida" ? "" : "bg-gray-50/50 dark:bg-gray-800/30"
                   }`}
                 >
                   <div
@@ -267,7 +267,7 @@ export function ZapBotMensagens() {
                         {msg.numero}
                       </span>
                     </div>
-                    <p className="text-sm text-gray-600 mt-0.5 whitespace-pre-wrap break-words">
+                    <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5 whitespace-pre-wrap break-words">
                       {msg.texto}
                     </p>
                   </div>

@@ -48,7 +48,7 @@ export function ZapBotDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
-          <p className="text-gray-500 text-sm mt-1 capitalize">{hoje}</p>
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1 capitalize">{hoje}</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge
@@ -79,8 +79,8 @@ export function ZapBotDashboard() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500">Enviadas</p>
-                <p className="text-2xl font-bold text-gray-900">{totalEnviadas}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Enviadas</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{totalEnviadas}</p>
               </div>
               <div className="h-10 w-10 rounded-xl bg-emerald-100 flex items-center justify-center">
                 <Send className="h-5 w-5 text-emerald-600" />
@@ -93,8 +93,8 @@ export function ZapBotDashboard() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500">Recebidas</p>
-                <p className="text-2xl font-bold text-gray-900">{totalRecebidas}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Recebidas</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{totalRecebidas}</p>
               </div>
               <div className="h-10 w-10 rounded-xl bg-blue-100 flex items-center justify-center">
                 <MessageSquare className="h-5 w-5 text-blue-600" />
@@ -107,8 +107,8 @@ export function ZapBotDashboard() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500">Automaticas</p>
-                <p className="text-2xl font-bold text-gray-900">{totalAutomaticas}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Automaticas</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{totalAutomaticas}</p>
               </div>
               <div className="h-10 w-10 rounded-xl bg-amber-100 flex items-center justify-center">
                 <Bot className="h-5 w-5 text-amber-600" />
@@ -121,8 +121,8 @@ export function ZapBotDashboard() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500">Taxa Resposta</p>
-                <p className="text-2xl font-bold text-gray-900">{taxaResposta}%</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Taxa Resposta</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{taxaResposta}%</p>
               </div>
               <div className="h-10 w-10 rounded-xl bg-purple-100 flex items-center justify-center">
                 <TrendingUp className="h-5 w-5 text-purple-600" />
@@ -162,11 +162,11 @@ export function ZapBotDashboard() {
             </div>
             <div className="flex items-center justify-between py-2 border-b border-gray-100">
               <span className="text-sm text-gray-500">Instancia</span>
-              <span className="text-sm font-medium">{configEvolution.instanceName}</span>
+              <span className="text-sm font-medium dark:text-gray-200">{configEvolution.instanceName}</span>
             </div>
             <div className="flex items-center justify-between py-2 border-b border-gray-100">
               <span className="text-sm text-gray-500">API URL</span>
-              <span className="text-sm font-mono text-xs">{configEvolution.apiUrl}</span>
+              <span className="text-sm font-mono text-xs dark:text-gray-300">{configEvolution.apiUrl}</span>
             </div>
             <div className="flex items-center justify-between py-2">
               <span className="text-sm text-gray-500">Chatbot</span>
@@ -193,7 +193,7 @@ export function ZapBotDashboard() {
           </CardHeader>
           <CardContent>
             {menuItems.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">
+              <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-4">
                 Nenhum menu configurado
               </p>
             ) : (
@@ -206,7 +206,7 @@ export function ZapBotDashboard() {
                     <span className="h-7 w-7 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center font-bold shrink-0">
                       {item.numero}
                     </span>
-                    <span className="text-sm font-medium flex-1 truncate">
+                    <span className="text-sm font-medium flex-1 truncate dark:text-gray-200">
                       {item.titulo}
                     </span>
                     {item.ativo ? (
@@ -243,10 +243,10 @@ export function ZapBotDashboard() {
           {mensagensRecentes.length === 0 ? (
             <div className="text-center py-8">
               <MessageSquare className="h-10 w-10 text-gray-300 mx-auto mb-3" />
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-gray-400 dark:text-gray-500">
                 Nenhuma mensagem registrada ainda.
               </p>
-              <p className="text-xs text-gray-300 mt-1">
+              <p className="text-xs text-gray-300 dark:text-gray-600 mt-1">
                 As mensagens aparecerao aqui quando o bot estiver conectado.
               </p>
             </div>
@@ -255,7 +255,7 @@ export function ZapBotDashboard() {
               {mensagensRecentes.map((msg) => (
                 <div
                   key={msg.id}
-                  className="flex items-start gap-3 p-3 rounded-lg bg-gray-50"
+                  className="flex items-start gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50"
                 >
                   <div
                     className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 ${
@@ -283,7 +283,7 @@ export function ZapBotDashboard() {
                         {msg.data}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-500 truncate mt-0.5">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
                       {msg.texto}
                     </p>
                   </div>

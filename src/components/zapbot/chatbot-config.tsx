@@ -179,7 +179,7 @@ function MenuItemForm({ item, onSave, onCancel }: MenuItemFormProps) {
           onChange={(e) => setResposta(e.target.value)}
           rows={5}
         />
-        <p className="text-[11px] text-gray-400">
+        <p className="text-[11px] text-gray-400 dark:text-gray-500">
           Use *texto* para negrito, _texto_ para italico. Variaveis: {"{empresa}"}, {"{nome}"}, {"{telefone}"}
         </p>
       </div>
@@ -317,7 +317,7 @@ export function ZapBotChatbot() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Chatbot de Menu</h2>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
             Configure as respostas automaticas do seu WhatsApp
           </p>
         </div>
@@ -327,7 +327,7 @@ export function ZapBotChatbot() {
               checked={chatbotAtivo}
               onCheckedChange={setChatbotAtivo}
             />
-            <Label className="text-sm font-medium">
+            <Label className="text-sm font-medium dark:text-gray-200">
               {chatbotAtivo ? "Ativo" : "Inativo"}
             </Label>
           </div>
@@ -443,29 +443,29 @@ export function ZapBotChatbot() {
           {menuItems.length === 0 ? (
             <div className="text-center py-8">
               <Menu className="h-10 w-10 text-gray-300 mx-auto mb-3" />
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-gray-400 dark:text-gray-500">
                 Nenhum item no menu. Adicione opcoes para o chatbot responder.
               </p>
             </div>
           ) : (
             <div className="space-y-3">
               {menuItems.map((item) => (
-                <div key={item.id} className="border border-gray-200 rounded-xl overflow-hidden">
+                <div key={item.id} className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
                   {/* Menu item */}
-                  <div className="flex items-center gap-3 p-3 bg-gray-50">
+                  <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800/50">
                     <span className="h-8 w-8 rounded-full bg-emerald-600 text-white text-sm flex items-center justify-center font-bold shrink-0">
                       {item.numero}
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium truncate">
+                        <span className="text-sm font-medium truncate dark:text-gray-200">
                           {item.titulo}
                         </span>
                         {!item.ativo && (
                           <Badge variant="secondary" className="text-[10px]">Inativo</Badge>
                         )}
                       </div>
-                      <p className="text-xs text-gray-400 truncate mt-0.5">
+                      <p className="text-xs text-gray-400 dark:text-gray-500 truncate mt-0.5">
                         {item.resposta}
                       </p>
                     </div>
@@ -502,16 +502,16 @@ export function ZapBotChatbot() {
 
                   {/* Sub-items */}
                   {item.submenu.length > 0 && (
-                    <div className="border-t border-gray-200 bg-white">
+                    <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
                       {item.submenu.map((sub) => (
                         <div
                           key={sub.id}
-                          className="flex items-center gap-3 p-2.5 pl-12 border-b border-gray-100 last:border-b-0"
+                          className="flex items-center gap-3 p-2.5 pl-12 border-b border-gray-100 dark:border-gray-800 last:border-b-0"
                         >
                           <span className="text-xs font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded shrink-0">
                             {sub.numero}
                           </span>
-                          <span className="text-sm flex-1 truncate">{sub.titulo}</span>
+                          <span className="text-sm flex-1 truncate dark:text-gray-200">{sub.titulo}</span>
                           <Button
                             variant="ghost"
                             size="icon"

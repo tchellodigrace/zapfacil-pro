@@ -235,13 +235,13 @@ API Key: ${configEvolution.apiKey}`;
                 <div className="h-20 w-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
                   <CheckCircle2 className="h-10 w-10 text-emerald-600" />
                 </div>
-                <h3 className="font-bold text-lg text-gray-900">
+                <h3 className="font-bold text-lg text-gray-900 dark:text-white">
                   WhatsApp Conectado!
                 </h3>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                   Instancia: <strong>{configEvolution.instanceName}</strong>
                 </p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
                   API: <strong>{configEvolution.apiUrl}</strong>
                 </p>
                 <Button
@@ -274,7 +274,7 @@ API Key: ${configEvolution.apiKey}`;
                     className="w-52 h-52 mx-auto"
                   />
                 </div>
-                <p className="text-sm text-gray-600 font-medium">
+                <p className="text-sm text-gray-600 dark:text-gray-300 font-medium">
                   Abra o WhatsApp no celular
                 </p>
                 <p className="text-xs text-gray-400 mt-1">
@@ -300,10 +300,10 @@ API Key: ${configEvolution.apiKey}`;
                 <div className="h-20 w-20 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
                   <QrCode className="h-10 w-10 text-gray-400" />
                 </div>
-                <h3 className="font-semibold text-gray-700">
+                <h3 className="font-semibold text-gray-700 dark:text-gray-200">
                   Nenhuma conexao ativa
                 </h3>
-                <p className="text-sm text-gray-400 mt-1 mb-6">
+                <p className="text-sm text-gray-400 dark:text-gray-500 mt-1 mb-6">
                   Configure a API e clique em conectar para comecar
                 </p>
                 <Button
@@ -333,7 +333,7 @@ API Key: ${configEvolution.apiKey}`;
               <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-3">
                 <span className="text-emerald-700 font-bold text-lg">1</span>
               </div>
-              <h4 className="font-semibold text-sm text-gray-900">
+              <h4 className="font-semibold text-sm text-gray-900 dark:text-white">
                 Instale a Evolution API
               </h4>
               <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
@@ -345,7 +345,7 @@ API Key: ${configEvolution.apiKey}`;
               <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-3">
                 <span className="text-emerald-700 font-bold text-lg">2</span>
               </div>
-              <h4 className="font-semibold text-sm text-gray-900">
+              <h4 className="font-semibold text-sm text-gray-900 dark:text-white">
                 Configure e conecte
               </h4>
               <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
@@ -357,7 +357,7 @@ API Key: ${configEvolution.apiKey}`;
               <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-3">
                 <span className="text-emerald-700 font-bold text-lg">3</span>
               </div>
-              <h4 className="font-semibold text-sm text-gray-900">
+              <h4 className="font-semibold text-sm text-gray-900 dark:text-white">
                 Ative o chatbot
               </h4>
               <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">

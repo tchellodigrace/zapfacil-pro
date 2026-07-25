@@ -27,6 +27,9 @@ import {
   Receipt,
   Users,
   LogOut,
+  Bot,
+  QrCode,
+  MessageSquare,
 } from "lucide-react";
 import { EmpresaPanel } from "@/components/erp/empresa-panel";
 import { CatalogoServicos } from "@/components/erp/catalogo-servicos";
@@ -40,6 +43,10 @@ import { PainelDespesas } from "@/components/erp/painel-despesas";
 import { PainelColaboradores } from "@/components/erp/painel-colaboradores";
 import { InicializadorLogo } from "@/components/erp/inicializador-logo";
 import { TelaLogin, destruirSessao } from "@/components/erp/tela-login";
+import { ZapBotConexao } from "@/components/zapbot/conexao";
+import { ZapBotChatbot } from "@/components/zapbot/chatbot-config";
+import { ZapBotMensagens } from "@/components/zapbot/mensagens-log";
+import { ZapBotDashboard } from "@/components/zapbot/dashboard";
 
 import type { Venda } from "@/types";
 
@@ -69,6 +76,7 @@ export default function ZapFacilPage() {
   const [autenticado, setAutenticado] = useState<boolean | null>(null);
   const [vendaAtual, setVendaAtual] = useState<Venda | null>(null);
   const [abaAtiva, setAbaAtiva] = useState("lancamento");
+  const [zapBotAba, setZapBotAba] = useState("conexao");
   const [nomeLogin, setNomeLogin] = useState("");
 
   useEffect(() => {
@@ -202,7 +210,7 @@ export default function ZapFacilPage() {
           onValueChange={setAbaAtiva}
           className="space-y-4"
         >
-          <TabsList className="grid w-full grid-cols-4 sm:grid-cols-7 h-auto p-1 bg-white dark:bg-gray-900 border shadow-sm">
+          <TabsList className="grid w-full grid-cols-4 sm:grid-cols-8 h-auto p-1 bg-white dark:bg-gray-900 border shadow-sm">
             <TabsTrigger
               value="lancamento"
               className="text-xs py-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
@@ -257,6 +265,15 @@ export default function ZapFacilPage() {
               Relatorios
             </TabsTrigger>
 
+            <TabsTrigger
+              value="zapbot"
+              className="text-xs py-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
+            >
+              <Bot className="h-3.5 w-3.5 mr-1.5" />
+              <span className="hidden sm:inline">ZapBot</span>
+              <span className="sm:hidden">Bot</span>
+            </TabsTrigger>
+
           </TabsList>
 
           {/* Tab Lancamento */}
@@ -305,6 +322,37 @@ export default function ZapFacilPage() {
           {/* Tab Relatorios */}
           <TabsContent value="historico">
             <Historico onReemitir={handleReemitir} />
+          </TabsContent>
+
+          {/* Tab ZapBot */}
+          <TabsContent value="zapbot" className="space-y-4">
+            {/* Sub-tabs do ZapBot */}
+            <div className="flex flex-wrap gap-2 bg-white dark:bg-gray-900 border rounded-xl p-2 shadow-sm">
+              {[
+                { id: "conexao", label: "Conexao", icon: <QrCode className="h-3.5 w-3.5" /> },
+                { id: "chatbot", label: "Chatbot", icon: <Bot className="h-3.5 w-3.5" /> },
+                { id: "mensagens", label: "Mensagens", icon: <MessageSquare className="h-3.5 w-3.5" /> },
+                { id: "dashbot", label: "Dashboard", icon: <LayoutDashboard className="h-3.5 w-3.5" /> },
+              ].map((sub) => (
+                <button
+                  key={sub.id}
+                  onClick={() => setZapBotAba(sub.id)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    zapBotAba === sub.id
+                      ? "bg-emerald-600 text-white"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  }`}
+                >
+                  {sub.icon}
+                  {sub.label}
+                </button>
+              ))}
+            </div>
+
+            {zapBotAba === "conexao" && <ZapBotConexao />}
+            {zapBotAba === "chatbot" && <ZapBotChatbot />}
+            {zapBotAba === "mensagens" && <ZapBotMensagens />}
+            {zapBotAba === "dashbot" && <ZapBotDashboard />}
           </TabsContent>
 
 
