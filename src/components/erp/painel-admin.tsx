@@ -2103,7 +2103,7 @@ function SecaoSistemas({
                 <div className="hidden sm:block overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-gray-100 text-[10px] text-gray-400 uppercase tracking-wider bg-gray-50/50">
+                      <tr className="border-b border-gray-100 dark:border-gray-800 text-[10px] text-gray-400 dark:text-gray-300 uppercase tracking-wider bg-gray-50/50 dark:bg-gray-800/50">
                         <th className="text-left py-3 px-4 font-semibold">Empresa</th>
                         <th className="text-left py-3 px-4 font-semibold">Responsavel</th>
                         <th className="text-left py-3 px-4 font-semibold">Contato</th>
@@ -2114,7 +2114,7 @@ function SecaoSistemas({
                         <th className="text-center py-3 px-4 font-semibold">Acoes</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-50">
+                    <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
                       {sistemasFiltrados.length === 0 && (
                         <tr>
                           <td colSpan={8} className="text-center py-12 text-gray-400 text-sm">
@@ -2134,10 +2134,10 @@ function SecaoSistemas({
                           (c) => c.status === "PENDENTE" || c.status === "ATRASADO"
                         ).length;
                         return (
-                          <tr key={s.id} className="hover:bg-gray-50/80 transition-colors">
+                          <tr key={s.id} className="hover:bg-gray-50/80 dark:hover:bg-gray-800/50 transition-colors">
                             <td className="py-3 px-4">
-                              <p className="font-semibold text-gray-900">{s.empresa}</p>
-                              {s.cidade && <p className="text-[11px] text-gray-400">{s.cidade}</p>}
+                              <p className="font-semibold text-gray-900 dark:text-white">{s.empresa}</p>
+                              {s.cidade && <p className="text-[11px] text-gray-400 dark:text-gray-500">{s.cidade}</p>}
                               <div className="flex items-center gap-1.5 mt-0.5">
                                 <Badge className={`text-[9px] font-semibold ${pl.cor}`}>{pl.label}</Badge>
                                 {s.dadosRegistro && (
@@ -2152,10 +2152,10 @@ function SecaoSistemas({
                                 )}
                               </div>
                             </td>
-                            <td className="py-3 px-4 text-gray-600">{s.responsavel}</td>
+                            <td className="py-3 px-4 text-gray-600 dark:text-gray-300">{s.responsavel}</td>
                             <td className="py-3 px-4">
-                              {s.telefone && <p className="text-gray-600 text-xs">{s.telefone}</p>}
-                              {s.email && <p className="text-[11px] text-gray-400">{s.email}</p>}
+                              {s.telefone && <p className="text-gray-600 dark:text-gray-300 text-xs">{s.telefone}</p>}
+                              {s.email && <p className="text-[11px] text-gray-400 dark:text-gray-500">{s.email}</p>}
                             </td>
                             <td className="py-3 px-4">
                               <Badge className={`text-[10px] font-semibold ${tl.cor}`}>{tl.label}</Badge>
@@ -2163,12 +2163,12 @@ function SecaoSistemas({
                             <td className="py-3 px-4 text-center">
                               <Badge className={`text-[10px] font-semibold ${st.cor}`}>{st.label}</Badge>
                               {s.status === "ATIVO" && s.tipoLicenca === "ALUGUEL" && (
-                                <p className={`text-[10px] mt-0.5 ${dias <= 7 ? "text-amber-600 font-semibold" : "text-gray-400"}`}>
+                                <p className={`text-[10px] mt-0.5 ${dias <= 7 ? "text-amber-600 font-semibold" : "text-gray-400 dark:text-gray-500"}`}>
                                   {dias > 0 ? `${dias}d` : "Vencido"}
                                 </p>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-gray-600 text-xs whitespace-nowrap">
+                            <td className="py-3 px-4 text-gray-600 dark:text-gray-300 text-xs whitespace-nowrap">
                               {s.tipoLicenca === "ALUGUEL" ? formatarData(s.dataVencimento) : "N/A"}
                             </td>
                             <td className="py-3 px-4 text-right font-semibold text-emerald-600 whitespace-nowrap">
@@ -2176,7 +2176,7 @@ function SecaoSistemas({
                                 ? formatarMoeda(s.valorMensal) + "/mes"
                                 : formatarMoeda(s.valorAquisicao)}
                               {s.taxaInstalacao > 0 && (
-                                <p className="text-[10px] text-gray-400 font-normal">
+                                <p className="text-[10px] text-gray-400 dark:text-gray-500 font-normal">
                                   + {formatarMoeda(s.taxaInstalacao)} inst.
                                 </p>
                               )}
@@ -2186,7 +2186,7 @@ function SecaoSistemas({
                                 <TooltipProvider>
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <Button variant="ghost" size="icon" className="h-7 w-7 text-gray-400 hover:text-gray-700" onClick={() => onVerDetalhe(s)}>
+                                      <Button variant="ghost" size="icon" className="h-7 w-7 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" onClick={() => onVerDetalhe(s)}>
                                         <Eye className="h-3.5 w-3.5" />
                                       </Button>
                                     </TooltipTrigger>
