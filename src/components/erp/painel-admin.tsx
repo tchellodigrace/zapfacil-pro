@@ -666,15 +666,15 @@ function TelaLoginAdmin({
 
   return (
     <>
-      <div className="min-h-screen bg-white flex">
+      <div className="min-h-screen bg-white dark:bg-gray-950 flex">
         {/* Lado esquerdo */}
-        <div className="hidden lg:flex lg:w-[45%] bg-gray-900 p-12 flex-col justify-between relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-[45%] bg-gray-900 dark:bg-gray-900 p-12 flex-col justify-between relative overflow-hidden">
           <div className="absolute inset-0 opacity-20">
             <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-emerald-500/30 blur-3xl" />
             <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-emerald-500/20 blur-3xl" />
           </div>
           <div className="relative z-10">
-            <img src="/logo-admin.png" alt="Logo" className="h-16 w-auto object-contain brightness-0 invert" />
+            <img src="https://i.ibb.co/nqNbmTjn/Chat-GPT-Image-12-de-jul-de-2026-12-45-40.png" alt="Logo ZapFacil Pro" className="h-14 w-auto object-contain rounded-lg" />
           </div>
           <div className="relative z-10 space-y-4">
             <h2 className="text-3xl font-bold text-white leading-tight">
@@ -686,15 +686,15 @@ function TelaLoginAdmin({
           </div>
           <div className="relative z-10 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-gray-500" />
-            <span className="text-gray-600 text-[11px]">Acesso restrito ao administrador</span>
+            <span className="text-gray-500 text-[11px]">Acesso restrito ao administrador</span>
           </div>
         </div>
 
         {/* Lado direito */}
-        <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
+        <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-white dark:bg-gray-950">
           <div className="w-full max-w-sm space-y-8">
             <div className="lg:hidden text-center space-y-4">
-              <img src="/logo-admin.png" alt="Logo" className="h-20 w-auto mx-auto object-contain" />
+              <img src="https://i.ibb.co/nqNbmTjn/Chat-GPT-Image-12-de-jul-de-2026-12-45-40.png" alt="Logo ZapFacil Pro" className="h-16 w-auto mx-auto object-contain rounded-lg" />
               <h2 className="text-xl font-bold text-gray-900 dark:text-white">Painel Admin</h2>
             </div>
 
@@ -710,7 +710,7 @@ function TelaLoginAdmin({
                   placeholder="admin"
                   value={usuario}
                   onChange={(e) => setUsuario(e.target.value)}
-                  className="h-12 text-sm rounded-xl border-gray-200 dark:border-gray-600 dark:bg-gray-800 text-gray-900 dark:text-white focus-visible:ring-gray-400"
+                  className="h-12 text-sm rounded-xl border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus-visible:ring-gray-400"
                   onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                   autoFocus
                 />
@@ -724,7 +724,7 @@ function TelaLoginAdmin({
                     placeholder="Sua senha"
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
-                    className="pr-11 h-12 text-sm rounded-xl border-gray-200 dark:border-gray-600 dark:bg-gray-800 text-gray-900 dark:text-white focus-visible:ring-gray-400"
+                    className="pr-11 h-12 text-sm rounded-xl border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus-visible:ring-gray-400"
                     onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                   />
                   <button
@@ -738,7 +738,7 @@ function TelaLoginAdmin({
               </div>
 
               <Button
-                className="w-full h-12 bg-gray-900 hover:bg-gray-800 text-sm font-semibold rounded-xl"
+                className="w-full h-12 bg-gray-900 hover:bg-gray-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-sm font-semibold rounded-xl"
                 onClick={handleLogin}
                 disabled={carregando}
               >
@@ -758,7 +758,7 @@ function TelaLoginAdmin({
               <button
                 type="button"
                 onClick={() => setDialogRecuperar(true)}
-                className="text-sm text-gray-500 hover:text-gray-700 underline underline-offset-4 transition-colors"
+                className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 underline underline-offset-4 transition-colors"
               >
                 Esqueceu a senha?
               </button>
@@ -766,20 +766,20 @@ function TelaLoginAdmin({
               <button
                 type="button"
                 onClick={() => onPrimeiroAcesso()}
-                className="text-sm text-emerald-600 hover:text-emerald-700 underline underline-offset-4 transition-colors"
+                className="text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 underline underline-offset-4 transition-colors"
               >
                 Primeiro acesso? Configurar perfil
               </button>
             </div>
 
-            <div className="bg-gray-50 rounded-xl p-3 space-y-1">
-              <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider text-center">Credenciais padrao</p>
+            <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-3 space-y-1">
+              <p className="text-[10px] text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider text-center">Credenciais padrao</p>
               <p className="text-center text-sm">
-                <span className="font-mono font-semibold text-gray-700">admin</span>
-                <span className="text-gray-300 mx-2">/</span>
-                <span className="font-mono font-semibold text-gray-700">zapfacil123</span>
+                <span className="font-mono font-semibold text-gray-700 dark:text-gray-200">admin</span>
+                <span className="text-gray-300 dark:text-gray-600 mx-2">/</span>
+                <span className="font-mono font-semibold text-gray-700 dark:text-gray-200">zapfacil123</span>
               </p>
-              <p className="text-[10px] text-gray-400 text-center">Troque a senha apos o primeiro acesso pelo icone de chave no painel</p>
+              <p className="text-[10px] text-gray-400 dark:text-gray-500 text-center">Troque a senha apos o primeiro acesso pelo icone de chave no painel</p>
             </div>
           </div>
         </div>
