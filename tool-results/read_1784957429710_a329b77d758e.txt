@@ -1,0 +1,2002 @@
+     1→"use client";
+     2→
+     3→import { useState, useMemo, useCallback, useEffect } from "react";
+     4→import { useTheme } from "next-themes";
+     5→import {
+     6→  useAdminStore,
+     7→  STATUS_SISTEMA,
+     8→  PLANOS,
+     9→  TIPOS_LICENCA,
+    10→  type SistemaCliente,
+    11→  type StatusSistema,
+    12→  type PlanoSistema,
+    13→  type TipoLicenca,
+    14→} from "@/hooks/use-admin-store";
+    15→import { Button } from "@/components/ui/button";
+    16→import { Input } from "@/components/ui/input";
+    17→import { Label } from "@/components/ui/label";
+    18→import { Badge } from "@/components/ui/badge";
+    19→import { Card, CardContent } from "@/components/ui/card";
+    20→import {
+    21→  Dialog,
+    22→  DialogContent,
+    23→  DialogHeader,
+    24→  DialogTitle,
+    25→} from "@/components/ui/dialog";
+    26→import {
+    27→  Select,
+    28→  SelectContent,
+    29→  SelectItem,
+    30→  SelectTrigger,
+    31→  SelectValue,
+    32→} from "@/components/ui/select";
+    33→import { Textarea } from "@/components/ui/textarea";
+    34→import { Separator } from "@/components/ui/separator";
+    35→import { Switch } from "@/components/ui/switch";
+    36→import { toast } from "sonner";
+    37→import {
+    38→  Plus,
+    39→  Search,
+    40→  Pencil,
+    41→  Trash2,
+    42→  Eye,
+    43→  MessageCircle,
+    44→  Monitor,
+    45→  DollarSign,
+    46→  AlertTriangle,
+    47→  TrendingUp,
+    48→  ShieldCheck,
+    49→  LogOut,
+    50→  Receipt,
+    51→  Lock,
+    52→  EyeOff,
+    53→  Check,
+    54→  KeyRound,
+    55→  Clock,
+    56→  Phone,
+    57→  Users,
+    58→  Bot,
+    59→  Mail,
+    60→  ArrowRight,
+    61→  Copy,
+    62→  Sun,
+    63→  Moon,
+    64→} from "lucide-react";
+    65→import {
+    66→  Tooltip,
+    67→  TooltipContent,
+    68→  TooltipProvider,
+    69→  TooltipTrigger,
+    70→} from "@/components/ui/tooltip";
+    71→import { PainelCobranças } from "./admin-cobrancas";
+    72→import { PainelZapBot } from "./painel-zapbot";
+    73→
+    74→function formatarMoeda(valor: number) {
+    75→  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    76→}
+    77→
+    78→function formatarData(data: string) {
+    79→  if (!data) return "";
+    80→  const partes = data.split("-");
+    81→  if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    82→  return data;
+    83→}
+    84→
+    85→function diasRestantes(vencimento: string): number {
+    86→  const hoje = new Date();
+    87→  hoje.setHours(0, 0, 0, 0);
+    88→  const venc = new Date(vencimento + "T00:00:00");
+    89→  const diff = venc.getTime() - hoje.getTime();
+    90→  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    91→}
+    92→
+    93→// =============================================
+    94→// DIALOG TROCAR SENHA
+    95→// =============================================
+    96→function DialogTrocarSenha({
+    97→  open,
+    98→  onOpenChange,
+    99→}: {
+   100→  open: boolean;
+   101→  onOpenChange: (v: boolean) => void;
+   102→}) {
+   103→  const { alterarSenha } = useAdminStore();
+   104→  const [senhaAtual, setSenhaAtual] = useState("");
+   105→  const [novaSenha, setNovaSenha] = useState("");
+   106→  const [confirmarNova, setConfirmarNova] = useState("");
+   107→  const [mostrarAtual, setMostrarAtual] = useState(false);
+   108→  const [mostrarNova, setMostrarNova] = useState(false);
+   109→
+   110→  const handleSalvar = () => {
+   111→    if (!senhaAtual || !novaSenha) {
+   112→      toast.error("Preencha todos os campos.");
+   113→      return;
+   114→    }
+   115→    if (novaSenha.length < 4) {
+   116→      toast.error("A nova senha deve ter pelo menos 4 caracteres.");
+   117→      return;
+   118→    }
+   119→    if (novaSenha !== confirmarNova) {
+   120→      toast.error("As senhas nao conferem.");
+   121→      return;
+   122→    }
+   123→    const ok = alterarSenha(senhaAtual, novaSenha);
+   124→    if (ok) {
+   125→      toast.success("Senha alterada com sucesso!");
+   126→      setSenhaAtual("");
+   127→      setNovaSenha("");
+   128→      setConfirmarNova("");
+   129→      onOpenChange(false);
+   130→    } else {
+   131→      toast.error("Senha atual incorreta.");
+   132→    }
+   133→  };
+   134→
+   135→  return (
+   136→    <Dialog open={open} onOpenChange={onOpenChange}>
+   137→      <DialogContent className="max-w-sm">
+   138→        <DialogHeader>
+   139→          <DialogTitle className="flex items-center gap-2 text-base">
+   140→            <KeyRound className="h-5 w-5 text-gray-600" />
+   141→            Alterar Senha
+   142→          </DialogTitle>
+   143→        </DialogHeader>
+   144→        <div className="space-y-4">
+   145→          <div className="space-y-1.5">
+   146→            <Label className="text-xs font-medium">Senha atual</Label>
+   147→            <div className="relative">
+   148→              <Input
+   149→                type={mostrarAtual ? "text" : "password"}
+   150→                value={senhaAtual}
+   151→                onChange={(e) => setSenhaAtual(e.target.value)}
+   152→                placeholder="Digite a senha atual"
+   153→                className="pr-10 h-10 text-sm"
+   154→                onKeyDown={(e) => e.key === "Enter" && handleSalvar()}
+   155→              />
+   156→              <button
+   157→                type="button"
+   158→                onClick={() => setMostrarAtual(!mostrarAtual)}
+   159→                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+   160→              >
+   161→                {mostrarAtual ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+   162→              </button>
+   163→            </div>
+   164→          </div>
+   165→          <div className="space-y-1.5">
+   166→            <Label className="text-xs font-medium">Nova senha</Label>
+   167→            <Input
+   168→              type="password"
+   169→              value={novaSenha}
+   170→              onChange={(e) => setNovaSenha(e.target.value)}
+   171→              placeholder="Minimo 4 caracteres"
+   172→              className="h-10 text-sm"
+   173→              onKeyDown={(e) => e.key === "Enter" && handleSalvar()}
+   174→            />
+   175→          </div>
+   176→          <div className="space-y-1.5">
+   177→            <Label className="text-xs font-medium">Confirmar nova senha</Label>
+   178→            <Input
+   179→              type="password"
+   180→              value={confirmarNova}
+   181→              onChange={(e) => setConfirmarNova(e.target.value)}
+   182→              placeholder="Repita a nova senha"
+   183→              className="h-10 text-sm"
+   184→              onKeyDown={(e) => e.key === "Enter" && handleSalvar()}
+   185→            />
+   186→          </div>
+   187→          <div className="flex gap-2 justify-end pt-1">
+   188→            <Button variant="ghost" size="sm" className="text-xs" onClick={() => onOpenChange(false)}>
+   189→              Cancelar
+   190→            </Button>
+   191→            <Button size="sm" className="text-xs bg-emerald-600 hover:bg-emerald-700" onClick={handleSalvar}>
+   192→              Salvar
+   193→            </Button>
+   194→          </div>
+   195→        </div>
+   196→      </DialogContent>
+   197→    </Dialog>
+   198→  );
+   199→}
+   200→
+   201→// =============================================
+   202→// TELA PRIMEIRO ACESSO ADMIN
+   203→// =============================================
+   204→function TelaPrimeiroAcesso({
+   205→  onConcluido,
+   206→}: {
+   207→  onConcluido: () => void;
+   208→}) {
+   209→  const { configurarPrimeiroAcesso } = useAdminStore();
+   210→  const [etapa, setEtapa] = useState(0);
+   211→  const [carregando, setCarregando] = useState(false);
+   212→
+   213→  // Etapa 0: Dados pessoais
+   214→  const [nome, setNome] = useState("");
+   215→  const [email, setEmail] = useState("");
+   216→  const [telefone, setTelefone] = useState("");
+   217→
+   218→  // Etapa 1: Credenciais de acesso
+   219→  const [usuario, setUsuario] = useState("");
+   220→  const [senha, setSenha] = useState("");
+   221→  const [confirmarSenha, setConfirmarSenha] = useState("");
+   222→  const [mostrarSenha, setMostrarSenha] = useState(false);
+   223→
+   224→  // Etapa 2: E-mail de recuperacao
+   225→  const [emailRecuperacao, setEmailRecuperacao] = useState("");
+   226→
+   227→  const podeAvancarEtapa0 = nome.trim().length >= 2 && email.trim().includes("@") && telefone.trim().length >= 10;
+   228→  const podeAvancarEtapa1 = usuario.trim().length >= 3 && senha.length >= 6 && senha === confirmarSenha;
+   229→  const podeConcluir = emailRecuperacao.trim().includes("@");
+   230→
+   231→  const handleConcluir = () => {
+   232→    if (!podeConcluir) return;
+   233→    setCarregando(true);
+   234→    setTimeout(() => {
+   235→      configurarPrimeiroAcesso({
+   236→        usuario: usuario.trim(),
+   237→        senha,
+   238→        nome: nome.trim(),
+   239→        email: email.trim(),
+   240→        telefone: telefone.trim(),
+   241→        emailRecuperacao: emailRecuperacao.trim(),
+   242→      });
+   243→      sessionStorage.setItem("zapfacil_admin_session", "autenticado");
+   244→      setCarregando(false);
+   245→      toast.success("Configuracao concluida! Bem-vindo ao painel admin.");
+   246→      onConcluido();
+   247→    }, 800);
+   248→  };
+   249→
+   250→  return (
+   251→    <div className="min-h-screen bg-white flex">
+   252→      {/* Lado esquerdo - branding */}
+   253→      <div className="hidden lg:flex lg:w-[45%] bg-gradient-to-br from-gray-900 via-gray-800 to-emerald-900 p-12 flex-col justify-between relative overflow-hidden">
+   254→        <div className="absolute inset-0 opacity-20">
+   255→          <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-emerald-500/30 blur-3xl" />
+   256→          <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-blue-500/20 blur-3xl" />
+   257→        </div>
+   258→        <div className="relative z-10">
+   259→          <img src="/logo-admin.png" alt="Logo" className="h-16 w-auto object-contain brightness-0 invert" />
+   260→        </div>
+   261→        <div className="relative z-10 space-y-6">
+   262→          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-3 py-1.5">
+   263→            <span className="text-[10px] font-semibold text-emerald-300 uppercase tracking-wider">Primeiro Acesso</span>
+   264→          </div>
+   265→          <h2 className="text-3xl font-bold text-white leading-tight">
+   266→            Configure seu painel<br />de gestao.
+   267→          </h2>
+   268→          <p className="text-gray-400 text-sm leading-relaxed max-w-sm">
+   269→            Preencha seus dados para personalizar o acesso ao painel administrativo. Essa configuracao sera necessaria apenas na primeira vez ou apos atualizacoes do sistema.
+   270→          </p>
+   271→        </div>
+   272→        <div className="relative z-10">
+   273→          {/* Steps indicator */}
+   274→          <div className="flex items-center gap-3">
+   275→            {[0, 1, 2].map((i) => (
+   276→              <div key={i} className="flex items-center gap-2">
+   277→                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+   278→                  etapa > i
+   279→                    ? "bg-emerald-500 text-white"
+   280→                    : etapa === i
+   281→                      ? "bg-white text-gray-900 ring-2 ring-emerald-400"
+   282→                      : "bg-white/10 text-gray-500"
+   283→                }`}>
+   284→                  {etapa > i ? <Check className="h-4 w-4" /> : i + 1}
+   285→                </div>
+   286→                {i < 2 && (
+   287→                  <div className={`w-8 h-0.5 rounded ${etapa > i ? "bg-emerald-500" : "bg-white/10"}`} />
+   288→                )}
+   289→              </div>
+   290→            ))}
+   291→            <div className="ml-3 text-[11px] text-gray-400">
+   292→              {etapa === 0 && "Dados pessoais"}
+   293→              {etapa === 1 && "Credenciais"}
+   294→              {etapa === 2 && "Seguranca"}
+   295→            </div>
+   296→          </div>
+   297→        </div>
+   298→      </div>
+   299→
+   300→      {/* Lado direito - formulario */}
+   301→      <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
+   302→        <div className="w-full max-w-md space-y-8">
+   303→          {/* Header mobile */}
+   304→          <div className="lg:hidden text-center space-y-4">
+   305→            <img src="/logo-admin.png" alt="Logo" className="h-20 w-auto mx-auto object-contain" />
+   306→            <div>
+   307→              <div className="inline-flex items-center gap-2 bg-emerald-50 rounded-full px-3 py-1 mb-2">
+   308→                <span className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider">Primeiro Acesso</span>
+   309→              </div>
+   310→              <h2 className="text-xl font-bold text-gray-900">Configure seu painel</h2>
+   311→              <p className="text-sm text-gray-500 mt-1">Etapa {etapa + 1} de 3</p>
+   312→            </div>
+   313→            {/* Mobile steps */}
+   314→            <div className="flex items-center justify-center gap-2">
+   315→              {[0, 1, 2].map((i) => (
+   316→                <div key={i} className="flex items-center gap-2">
+   317→                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+   318→                    etapa > i
+   319→                      ? "bg-emerald-500 text-white"
+   320→                      : etapa === i
+   321→                        ? "bg-emerald-100 text-emerald-700 ring-2 ring-emerald-500"
+   322→                        : "bg-gray-100 text-gray-400"
+   323→                  }`}>
+   324→                    {etapa > i ? <Check className="h-3.5 w-3.5" /> : i + 1}
+   325→                  </div>
+   326→                  {i < 2 && <div className={`w-6 h-0.5 rounded ${etapa > i ? "bg-emerald-500" : "bg-gray-200"}`} />}
+   327→                </div>
+   328→              ))}
+   329→            </div>
+   330→          </div>
+   331→
+   332→          {/* Etapa 0: Dados pessoais */}
+   333→          {etapa === 0 && (
+   334→            <div className="space-y-5">
+   335→              <div className="hidden lg:block space-y-1">
+   336→                <h2 className="text-2xl font-bold text-gray-900">Seus dados</h2>
+   337→                <p className="text-sm text-gray-500">Informe seus dados de gestor</p>
+   338→              </div>
+   339→              <div className="space-y-2">
+   340→                <Label className="text-sm font-medium text-gray-700">Nome completo</Label>
+   341→                <div className="relative">
+   342→                  <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+   343→                  <Input
+   344→                    placeholder="Seu nome"
+   345→                    value={nome}
+   346→                    onChange={(e) => setNome(e.target.value)}
+   347→                    className="pl-10 h-12 text-sm rounded-xl border-gray-200"
+   348→                    autoFocus
+   349→                  />
+   350→                </div>
+   351→              </div>
+   352→              <div className="space-y-2">
+   353→                <Label className="text-sm font-medium text-gray-700">E-mail</Label>
+   354→                <div className="relative">
+   355→                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+   356→                  <Input
+   357→                    type="email"
+   358→                    placeholder="gestor@empresa.com"
+   359→                    value={email}
+   360→                    onChange={(e) => setEmail(e.target.value)}
+   361→                    className="pl-10 h-12 text-sm rounded-xl border-gray-200"
+   362→                  />
+   363→                </div>
+   364→              </div>
+   365→              <div className="space-y-2">
+   366→                <Label className="text-sm font-medium text-gray-700">WhatsApp</Label>
+   367→                <div className="relative">
+   368→                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+   369→                  <Input
+   370→                    placeholder="11999999999"
+   371→                    value={telefone}
+   372→                    onChange={(e) => setTelefone(e.target.value.replace(/\D/g, ""))}
+   373→                    className="pl-10 h-12 text-sm rounded-xl border-gray-200"
+   374→                  />
+   375→                </div>
+   376→                <p className="text-[11px] text-gray-400">Apenas numeros, com DDD</p>
+   377→              </div>
+   378→              <Button
+   379→                className="w-full h-12 bg-gray-900 hover:bg-gray-800 text-sm font-semibold rounded-xl"
+   380→                onClick={() => setEtapa(1)}
+   381→                disabled={!podeAvancarEtapa0}
+   382→              >
+   383→                Prosseguir
+   384→                <ArrowRight className="h-4 w-4 ml-2" />
+   385→              </Button>
+   386→            </div>
+   387→          )}
+   388→
+   389→          {/* Etapa 1: Credenciais */}
+   390→          {etapa === 1 && (
+   391→            <div className="space-y-5">
+   392→              <div className="hidden lg:block space-y-1">
+   393→                <h2 className="text-2xl font-bold text-gray-900">Credenciais de acesso</h2>
+   394→                <p className="text-sm text-gray-500">Defina usuario e senha para o painel</p>
+   395→              </div>
+   396→              <div className="space-y-2">
+   397→                <Label className="text-sm font-medium text-gray-700">Usuario de acesso</Label>
+   398→                <div className="relative">
+   399→                  <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+   400→                  <Input
+   401→                    placeholder="admin"
+   402→                    value={usuario}
+   403→                    onChange={(e) => setUsuario(e.target.value.trim().toLowerCase())}
+   404→                    className="pl-10 h-12 text-sm rounded-xl border-gray-200"
+   405→                    autoFocus
+   406→                  />
+   407→                </div>
+   408→                <p className="text-[11px] text-gray-400">Minimo 3 caracteres. Sera usado para login.</p>
+   409→              </div>
+   410→              <div className="space-y-2">
+   411→                <Label className="text-sm font-medium text-gray-700">Senha</Label>
+   412→                <div className="relative">
+   413→                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+   414→                  <Input
+   415→                    type={mostrarSenha ? "text" : "password"}
+   416→                    placeholder="Minimo 6 caracteres"
+   417→                    value={senha}
+   418→                    onChange={(e) => setSenha(e.target.value)}
+   419→                    className="pl-10 pr-10 h-12 text-sm rounded-xl border-gray-200"
+   420→                  />
+   421→                  <button
+   422→                    type="button"
+   423→                    onClick={() => setMostrarSenha(!mostrarSenha)}
+   424→                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+   425→                  >
+   426→                    {mostrarSenha ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+   427→                  </button>
+   428→                </div>
+   429→              </div>
+   430→              <div className="space-y-2">
+   431→                <Label className="text-sm font-medium text-gray-700">Confirmar senha</Label>
+   432→                <div className="relative">
+   433→                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+   434→                  <Input
+   435→                    type="password"
+   436→                    placeholder="Repita a senha"
+   437→                    value={confirmarSenha}
+   438→                    onChange={(e) => setConfirmarSenha(e.target.value)}
+   439→                    className={`pl-10 h-12 text-sm rounded-xl border-gray-200 ${
+   440→                      confirmarSenha && senha !== confirmarSenha ? "border-red-300 focus-visible:ring-red-400" : ""
+   441→                    }`}
+   442→                  />
+   443→                </div>
+   444→                {confirmarSenha && senha !== confirmarSenha && (
+   445→                  <p className="text-[11px] text-red-500 flex items-center gap-1">
+   446→                    <AlertTriangle className="h-3 w-3" /> As senhas nao conferem
+   447→                  </p>
+   448→                )}
+   449→              </div>
+   450→              <div className="flex gap-3">
+   451→                <Button variant="outline" className="flex-1 h-12 text-sm rounded-xl" onClick={() => setEtapa(0)}>
+   452→                  Voltar
+   453→                </Button>
+   454→                <Button
+   455→                  className="flex-1 h-12 bg-gray-900 hover:bg-gray-800 text-sm font-semibold rounded-xl"
+   456→                  onClick={() => setEtapa(2)}
+   457→                  disabled={!podeAvancarEtapa1}
+   458→                >
+   459→                  Prosseguir
+   460→                  <ArrowRight className="h-4 w-4 ml-2" />
+   461→                </Button>
+   462→              </div>
+   463→            </div>
+   464→          )}
+   465→
+   466→          {/* Etapa 2: Email de recuperacao */}
+   467→          {etapa === 2 && (
+   468→            <div className="space-y-5">
+   469→              <div className="hidden lg:block space-y-1">
+   470→                <h2 className="text-2xl font-bold text-gray-900">Seguranca</h2>
+   471→                <p className="text-sm text-gray-500">Configure a recuperacao de senha</p>
+   472→              </div>
+   473→              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-2">
+   474→                <div className="flex items-start gap-2">
+   475→                  <ShieldCheck className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+   476→                  <div>
+   477→                    <p className="text-sm font-medium text-blue-800">E-mail de recuperacao</p>
+   478→                    <p className="text-xs text-blue-600 mt-0.5">
+   479→                      Caso esqueca sua senha, voce podera redefini-la informando este e-mail na tela de login. Recomendamos usar um e-mail diferente do pessoal para maior seguranca.
+   480→                    </p>
+   481→                  </div>
+   482→                </div>
+   483→              </div>
+   484→              <div className="space-y-2">
+   485→                <Label className="text-sm font-medium text-gray-700">E-mail de recuperacao</Label>
+   486→                <div className="relative">
+   487→                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+   488→                  <Input
+   489→                    type="email"
+   490→                    placeholder="recuperacao@seuemail.com"
+   491→                    value={emailRecuperacao}
+   492→                    onChange={(e) => setEmailRecuperacao(e.target.value)}
+   493→                    className="pl-10 h-12 text-sm rounded-xl border-gray-200"
+   494→                    autoFocus
+   495→                  />
+   496→                </div>
+   497→                <button
+   498→                  type="button"
+   499→                  onClick={() => setEmailRecuperacao(email)}
+   500→                  className="text-[11px] text-emerald-600 hover:text-emerald-700 font-medium"
+   501→                >
+   502→                  Usar o mesmo e-mail ({email})
+   503→                </button>
+   504→              </div>
+   505→              <div className="flex gap-3">
+   506→                <Button variant="outline" className="flex-1 h-12 text-sm rounded-xl" onClick={() => setEtapa(1)}>
+   507→                  Voltar
+   508→                </Button>
+   509→                <Button
+   510→                  className="flex-1 h-12 bg-emerald-600 hover:bg-emerald-700 text-sm font-semibold rounded-xl"
+   511→                  onClick={handleConcluir}
+   512→                  disabled={carregando || !podeConcluir}
+   513→                >
+   514→                  {carregando ? (
+   515→                    <span className="flex items-center gap-2">
+   516→                      <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+   517→                      Configurando...
+   518→                    </span>
+   519→                  ) : (
+   520→                    <>
+   521→                      <Check className="h-4 w-4 mr-2" />
+   522→                      Concluir configuracao
+   523→                    </>
+   524→                  )}
+   525→                </Button>
+   526→              </div>
+   527→            </div>
+   528→          )}
+   529→
+   530→          {/* Info footer */}
+   531→          <div className="text-center">
+   532→            <p className="text-[11px] text-gray-400">
+   533→              Essa configuracao sera necessaria apenas na primeira vez.
+   534→              <br />Apos atualizacoes do sistema, basta refazer este passo rapidamente.
+   535→            </p>
+   536→          </div>
+   537→        </div>
+   538→      </div>
+   539→    </div>
+   540→  );
+   541→}
+   542→
+   543→
+   544→// =============================================
+   545→// TELA DE LOGIN DO ADMIN (CLARO)
+   546→// =============================================
+   547→const CREDENCIAIS_PADRAO = { usuario: "admin", senha: "zapfacil123" };
+   548→
+   549→function TelaLoginAdmin({
+   550→  onAutenticado,
+   551→  onPrimeiroAcesso,
+   552→}: {
+   553→  onAutenticado: () => void;
+   554→  onPrimeiroAcesso: () => void;
+   555→}) {
+   556→  const [usuario, setUsuario] = useState("");
+   557→  const [senha, setSenha] = useState("");
+   558→  const [mostrarSenha, setMostrarSenha] = useState(false);
+   559→  const [carregando, setCarregando] = useState(false);
+   560→
+   561→  // Estado de recuperacao
+   562→  const [dialogRecuperar, setDialogRecuperar] = useState(false);
+   563→  const [recuperarEmail, setRecuperarEmail] = useState("");
+   564→  const [etapaRecuperacao, setEtapaRecuperacao] = useState<"email" | "redefinir">("email");
+   565→  const [novaSenhaRecuperacao, setNovaSenhaRecuperacao] = useState("");
+   566→  const [confirmarSenhaRecuperacao, setConfirmarSenhaRecuperacao] = useState("");
+   567→  const [carregandoRecuperacao, setCarregandoRecuperacao] = useState(false);
+   568→
+   569→  const handleLogin = () => {
+   570→    if (!usuario.trim() || !senha.trim()) {
+   571→      toast.error("Preencha usuario e senha.");
+   572→      return;
+   573→    }
+   574→    setCarregando(true);
+   575→    setTimeout(() => {
+   576→      const store = useAdminStore.getState();
+   577→      if (!store.adminCredenciais) {
+   578→        store.configurarAdmin(CREDENCIAIS_PADRAO.usuario, CREDENCIAIS_PADRAO.senha);
+   579→      }
+   580→      const cred = useAdminStore.getState().adminCredenciais;
+   581→      if (
+   582→        cred &&
+   583→        cred.usuario === usuario.trim().toLowerCase() &&
+   584→        cred.senha === senha
+   585→      ) {
+   586→        sessionStorage.setItem("zapfacil_admin_session", "autenticado");
+   587→        toast.success("Bem-vindo, Admin!");
+   588→        onAutenticado();
+   589→      } else {
+   590→        toast.error("Usuario ou senha incorretos.");
+   591→      }
+   592→      setCarregando(false);
+   593→    }, 600);
+   594→  };
+   595→
+   596→  const handleVerificarEmail = () => {
+   597→    if (!recuperarEmail.trim() || !recuperarEmail.includes("@")) {
+   598→      toast.error("Informe um e-mail valido.");
+   599→      return;
+   600→    }
+   601→    setCarregandoRecuperacao(true);
+   602→    setTimeout(() => {
+   603→      const store = useAdminStore.getState();
+   604→      const emailCadastrado = store.emailRecuperacao || "";
+   605→      if (emailCadastrado && emailCadastrado === recuperarEmail.trim().toLowerCase()) {
+   606→        setEtapaRecuperacao("redefinir");
+   607→        toast.success("E-mail verificado! Defina sua nova senha.");
+   608→      } else if (!emailCadastrado) {
+   609→        toast.error("Nenhum e-mail de recuperacao configurado. Contate o suporte.");
+   610→      } else {
+   611→        toast.error("E-mail nao corresponde ao cadastrado para recuperacao.");
+   612→      }
+   613→      setCarregandoRecuperacao(false);
+   614→    }, 800);
+   615→  };
+   616→
+   617→  const handleRedefinirSenha = () => {
+   618→    if (!novaSenhaRecuperacao.trim() || novaSenhaRecuperacao.length < 6) {
+   619→      toast.error("A nova senha deve ter pelo menos 6 caracteres.");
+   620→      return;
+   621→    }
+   622→    if (novaSenhaRecuperacao !== confirmarSenhaRecuperacao) {
+   623→      toast.error("As senhas nao conferem.");
+   624→      return;
+   625→    }
+   626→    setCarregandoRecuperacao(true);
+   627→    setTimeout(() => {
+   628→      useAdminStore.getState().resetarSenhaAdmin(novaSenhaRecuperacao);
+   629→      setCarregandoRecuperacao(false);
+   630→      setDialogRecuperar(false);
+   631→      setEtapaRecuperacao("email");
+   632→      setRecuperarEmail("");
+   633→      setNovaSenhaRecuperacao("");
+   634→      setConfirmarSenhaRecuperacao("");
+   635→      toast.success("Senha redefinida com sucesso! Faca login com a nova senha.");
+   636→    }, 800);
+   637→  };
+   638→
+   639→  const handleEnviarEmailRecuperacao = () => {
+   640→    const store = useAdminStore.getState();
+   641→    const emailCadastrado = store.emailRecuperacao;
+   642→    if (!emailCadastrado) {
+   643→      toast.error("Nenhum e-mail de recuperacao configurado.");
+   644→      return;
+   645→    }
+   646→    const assunto = encodeURIComponent("Recuperacao de Senha - Painel Admin ZapFacil Pro");
+   647→    const corpo = encodeURIComponent(
+   648→      "Voce solicitou a recuperacao de senha do Painel Admin ZapFacil Pro.\n\n" +
+   649→      "Para redefinir sua senha:\n" +
+   650→      "1. Acesse o painel admin\n" +
+   651→      "2. Clique em \"Esqueceu a senha?\"\n" +
+   652→      "3. Informe este e-mail: " + emailCadastrado + "\n" +
+   653→      "4. Defina sua nova senha\n\n" +
+   654→      "Se nao foi voce, ignore este e-mail.\n\n" +
+   655→      "Equipe ZapFacil Pro"
+   656→    );
+   657→    window.open("mailto:" + emailCadastrado + "?subject=" + assunto + "&body=" + corpo, "_self");
+   658→  };
+   659→
+   660→  const fecharDialogRecuperar = () => {
+   661→    setDialogRecuperar(false);
+   662→    setEtapaRecuperacao("email");
+   663→    setRecuperarEmail("");
+   664→    setNovaSenhaRecuperacao("");
+   665→    setConfirmarSenhaRecuperacao("");
+   666→  };
+   667→
+   668→  return (
+   669→    <>
+   670→      <div className="min-h-screen bg-white dark:bg-gray-950 flex">
+   671→        {/* Lado esquerdo */}
+   672→        <div className="hidden lg:flex lg:w-[45%] bg-gray-900 dark:bg-gray-900 p-12 flex-col justify-between relative overflow-hidden">
+   673→          <div className="absolute inset-0 opacity-20">
+   674→            <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-emerald-500/30 blur-3xl" />
+   675→            <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-emerald-500/20 blur-3xl" />
+   676→          </div>
+   677→          <div className="relative z-10">
+   678→            <img src="https://i.ibb.co/nqNbmTjn/Chat-GPT-Image-12-de-jul-de-2026-12-45-40.png" alt="Logo ZapFacil Pro" className="h-14 w-auto object-contain rounded-lg" />
+   679→          </div>
+   680→          <div className="relative z-10 space-y-4">
+   681→            <h2 className="text-3xl font-bold text-white leading-tight">
+   682→              Painel do Gestor.
+   683→            </h2>
+   684→            <p className="text-gray-400 text-sm leading-relaxed max-w-sm">
+   685→              Gerencie todos os sistemas vendidos, acompanhe clientes, controle licencas e receita em um so lugar.
+   686→            </p>
+   687→          </div>
+   688→          <div className="relative z-10 flex items-center gap-2">
+   689→            <ShieldCheck className="w-4 h-4 text-gray-500" />
+   690→            <span className="text-gray-500 text-[11px]">Acesso restrito ao administrador</span>
+   691→          </div>
+   692→        </div>
+   693→
+   694→        {/* Lado direito */}
+   695→        <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-white dark:bg-gray-950">
+   696→          <div className="w-full max-w-sm space-y-8">
+   697→            <div className="lg:hidden text-center space-y-4">
+   698→              <img src="https://i.ibb.co/nqNbmTjn/Chat-GPT-Image-12-de-jul-de-2026-12-45-40.png" alt="Logo ZapFacil Pro" className="h-16 w-auto mx-auto object-contain rounded-lg" />
+   699→              <h2 className="text-xl font-bold text-gray-900 dark:text-white">Painel Admin</h2>
+   700→            </div>
+   701→
+   702→            <div className="hidden lg:block space-y-1">
+   703→              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Entrar</h2>
+   704→              <p className="text-sm text-gray-500 dark:text-gray-400">Acesso exclusivo do gestor do sistema</p>
+   705→            </div>
+   706→
+   707→            <div className="space-y-4">
+   708→              <div className="space-y-2">
+   709→                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Usuario</Label>
+   710→                <Input
+   711→                  placeholder="admin"
+   712→                  value={usuario}
+   713→                  onChange={(e) => setUsuario(e.target.value)}
+   714→                  className="h-12 text-sm rounded-xl border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus-visible:ring-gray-400"
+   715→                  onKeyDown={(e) => e.key === "Enter" && handleLogin()}
+   716→                  autoFocus
+   717→                />
+   718→              </div>
+   719→
+   720→              <div className="space-y-2">
+   721→                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Senha</Label>
+   722→                <div className="relative">
+   723→                  <Input
+   724→                    type={mostrarSenha ? "text" : "password"}
+   725→                    placeholder="Sua senha"
+   726→                    value={senha}
+   727→                    onChange={(e) => setSenha(e.target.value)}
+   728→                    className="pr-11 h-12 text-sm rounded-xl border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus-visible:ring-gray-400"
+   729→                    onKeyDown={(e) => e.key === "Enter" && handleLogin()}
+   730→                  />
+   731→                  <button
+   732→                    type="button"
+   733→                    onClick={() => setMostrarSenha(!mostrarSenha)}
+   734→                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+   735→                  >
+   736→                    {mostrarSenha ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+   737→                  </button>
+   738→                </div>
+   739→              </div>
+   740→
+   741→              <Button
+   742→                className="w-full h-12 bg-gray-900 hover:bg-gray-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-sm font-semibold rounded-xl"
+   743→                onClick={handleLogin}
+   744→                disabled={carregando}
+   745→              >
+   746→                {carregando ? (
+   747→                  <span className="flex items-center gap-2">
+   748→                    <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+   749→                    Verificando...
+   750→                  </span>
+   751→                ) : (
+   752→                  "Entrar no painel"
+   753→                )}
+   754→              </Button>
+   755→            </div>
+   756→
+   757→            {/* Link de recuperacao */}
+   758→            <div className="text-center space-y-1">
+   759→              <button
+   760→                type="button"
+   761→                onClick={() => setDialogRecuperar(true)}
+   762→                className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 underline underline-offset-4 transition-colors"
+   763→              >
+   764→                Esqueceu a senha?
+   765→              </button>
+   766→              <br />
+   767→              <button
+   768→                type="button"
+   769→                onClick={() => onPrimeiroAcesso()}
+   770→                className="text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 underline underline-offset-4 transition-colors"
+   771→              >
+   772→                Primeiro acesso? Configurar perfil
+   773→              </button>
+   774→            </div>
+   775→
+   776→            <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-3 space-y-1">
+   777→              <p className="text-[10px] text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider text-center">Credenciais padrao</p>
+   778→              <p className="text-center text-sm">
+   779→                <span className="font-mono font-semibold text-gray-700 dark:text-gray-200">admin</span>
+   780→                <span className="text-gray-300 dark:text-gray-600 mx-2">/</span>
+   781→                <span className="font-mono font-semibold text-gray-700 dark:text-gray-200">zapfacil123</span>
+   782→              </p>
+   783→              <p className="text-[10px] text-gray-400 dark:text-gray-500 text-center">Troque a senha apos o primeiro acesso pelo icone de chave no painel</p>
+   784→            </div>
+   785→          </div>
+   786→        </div>
+   787→      </div>
+   788→
+   789→      {/* Dialog de recuperacao de senha */}
+   790→      <Dialog open={dialogRecuperar} onOpenChange={(v) => { if (!v) fecharDialogRecuperar(); else setDialogRecuperar(true); }}>
+   791→        <DialogContent className="sm:max-w-md">
+   792→          <DialogHeader>
+   793→            <DialogTitle className="flex items-center gap-2">
+   794→              <KeyRound className="h-5 w-5 text-amber-500" />
+   795→              {etapaRecuperacao === "email" ? "Recuperar Senha" : "Redefinir Senha"}
+   796→            </DialogTitle>
+   797→          </DialogHeader>
+   798→
+   799→          {etapaRecuperacao === "email" ? (
+   800→            <div className="space-y-4">
+   801→              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+   802→                <p className="text-xs text-amber-700 leading-relaxed">
+   803→                  Informe o e-mail de recuperacao cadastrado nas configuracoes do painel admin. Se o e-mail corresponder, voce podera definir uma nova senha.
+   804→                </p>
+   805→              </div>
+   806→
+   807→              <div className="space-y-2">
+   808→                <Label className="text-sm font-medium">E-mail de recuperacao</Label>
+   809→                <Input
+   810→                  type="email"
+   811→                  placeholder="seu@email.com"
+   812→                  value={recuperarEmail}
+   813→                  onChange={(e) => setRecuperarEmail(e.target.value)}
+   814→                  className="h-11 text-sm rounded-xl"
+   815→                  onKeyDown={(e) => e.key === "Enter" && handleVerificarEmail()}
+   816→                />
+   817→              </div>
+   818→
+   819→              <Button
+   820→                className="w-full h-11 bg-gray-900 hover:bg-gray-800 text-sm font-semibold rounded-xl"
+   821→                onClick={handleVerificarEmail}
+   822→                disabled={carregandoRecuperacao}
+   823→              >
+   824→                {carregandoRecuperacao ? (
+   825→                  <span className="flex items-center gap-2">
+   826→                    <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+   827→                    Verificando...
+   828→                  </span>
+   829→                ) : (
+   830→                  "Verificar E-mail"
+   831→                )}
+   832→              </Button>
+   833→
+   834→              <div className="flex items-center gap-2 pt-1">
+   835→                <Separator className="flex-1" />
+   836→                <span className="text-[10px] text-gray-400 uppercase tracking-wider">ou</span>
+   837→                <Separator className="flex-1" />
+   838→              </div>
+   839→
+   840→              <Button
+   841→                variant="outline"
+   842→                className="w-full h-10 text-sm rounded-xl"
+   843→                onClick={handleEnviarEmailRecuperacao}
+   844→              >
+   845→                <Mail className="h-4 w-4 mr-2" />
+   846→                Receber instrucoes por e-mail
+   847→              </Button>
+   848→              <p className="text-[11px] text-gray-400 text-center">
+   849→                Abre seu cliente de e-mail com as instrucoes de recuperacao.
+   850→              </p>
+   851→            </div>
+   852→          ) : (
+   853→            <div className="space-y-4">
+   854→              <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 flex items-start gap-2">
+   855→                <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+   856→                <p className="text-xs text-emerald-700">
+   857→                  E-mail verificado com sucesso! Defina sua nova senha abaixo.
+   858→                </p>
+   859→              </div>
+   860→
+   861→              <div className="space-y-2">
+   862→                <Label className="text-sm font-medium">Nova senha</Label>
+   863→                <div className="relative">
+   864→                  <Input
+   865→                    type={mostrarSenha ? "text" : "password"}
+   866→                    placeholder="Minimo 6 caracteres"
+   867→                    value={novaSenhaRecuperacao}
+   868→                    onChange={(e) => setNovaSenhaRecuperacao(e.target.value)}
+   869→                    className="h-11 text-sm rounded-xl pr-10"
+   870→                  />
+   871→                  <button
+   872→                    type="button"
+   873→                    onClick={() => setMostrarSenha(!mostrarSenha)}
+   874→                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+   875→                  >
+   876→                    {mostrarSenha ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+   877→                  </button>
+   878→                </div>
+   879→              </div>
+   880→
+   881→              <div className="space-y-2">
+   882→                <Label className="text-sm font-medium">Confirmar nova senha</Label>
+   883→                <Input
+   884→                  type="password"
+   885→                  placeholder="Repita a nova senha"
+   886→                  value={confirmarSenhaRecuperacao}
+   887→                  onChange={(e) => setConfirmarSenhaRecuperacao(e.target.value)}
+   888→                  className="h-11 text-sm rounded-xl"
+   889→                  onKeyDown={(e) => e.key === "Enter" && handleRedefinirSenha()}
+   890→                />
+   891→              </div>
+   892→
+   893→              <div className="flex gap-3 pt-2">
+   894→                <Button variant="outline" className="flex-1 h-11 text-sm rounded-xl" onClick={fecharDialogRecuperar}>
+   895→                  Cancelar
+   896→                </Button>
+   897→                <Button
+   898→                  className="flex-1 h-11 bg-emerald-600 hover:bg-emerald-700 text-sm font-semibold rounded-xl"
+   899→                  onClick={handleRedefinirSenha}
+   900→                  disabled={carregandoRecuperacao}
+   901→                >
+   902→                  {carregandoRecuperacao ? (
+   903→                    <span className="flex items-center gap-2">
+   904→                      <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+   905→                      Redefinindo...
+   906→                    </span>
+   907→                  ) : (
+   908→                    "Redefinir Senha"
+   909→                  )}
+   910→                </Button>
+   911→              </div>
+   912→            </div>
+   913→          )}
+   914→        </DialogContent>
+   915→      </Dialog>
+   916→    </>
+   917→  );
+   918→}
+   919→
+   920→// =============================================
+   921→// FORMULÁRIO DE SISTEMA (com tipo de licença)
+   922→// =============================================
+   923→function FormularioSistema({
+   924→  sistema,
+   925→  onSalvar,
+   926→  onCancelar,
+   927→}: {
+   928→  sistema?: SistemaCliente;
+   929→  onSalvar: (dados: Omit<SistemaCliente, "id" | "criadoEm">) => void;
+   930→  onCancelar: () => void;
+   931→}) {
+   932→  const hoje = new Date().toISOString().split("T")[0];
+   933→  const [empresa, setEmpresa] = useState(sistema?.empresa || "");
+   934→  const [responsavel, setResponsavel] = useState(sistema?.responsavel || "");
+   935→  const [telefone, setTelefone] = useState(sistema?.telefone || "");
+   936→  const [email, setEmail] = useState(sistema?.email || "");
+   937→  const [cidade, setCidade] = useState(sistema?.cidade || "");
+   938→  const [dataInstalacao, setDataInstalacao] = useState(
+   939→    sistema?.dataInstalacao || hoje
+   940→  );
+   941→  const [dataVencimento, setDataVencimento] = useState(
+   942→    sistema?.dataVencimento || ""
+   943→  );
+   944→  const [plano, setPlano] = useState<PlanoSistema>(sistema?.plano || "PRO");
+   945→  const [status, setStatus] = useState<StatusSistema>(
+   946→    sistema?.status || "TRIAL"
+   947→  );
+   948→  const [tipoLicenca, setTipoLicenca] = useState<TipoLicenca>(
+   949→    sistema?.tipoLicenca || "ALUGUEL"
+   950→  );
+   951→  const [valorMensal, setValorMensal] = useState(
+   952→    sistema?.valorMensal?.toString() || ""
+   953→  );
+   954→  const [valorAquisicao, setValorAquisicao] = useState(
+   955→    sistema?.valorAquisicao?.toString() || ""
+   956→  );
+   957→  const [taxaInstalacao, setTaxaInstalacao] = useState(
+   958→    sistema?.taxaInstalacao?.toString() || ""
+   959→  );
+   960→  const [observacoes, setObservacoes] = useState(
+   961→    sistema?.observacoes || ""
+   962→  );
+   963→  const [zapbotAtivo, setZapbotAtivo] = useState(
+   964→    sistema?.zapbotAtivo ?? false
+   965→  );
+   966→
+   967→  // Senha de acesso do cliente (somente para novo cadastro)
+   968→  const ehNovoCadastro = !sistema;
+   969→  const [senhaAcesso, setSenhaAcesso] = useState("");
+   970→  const [confirmarSenhaAcesso, setConfirmarSenhaAcesso] = useState("");
+   971→  const [mostrarSenhaForm, setMostrarSenhaForm] = useState(false);
+   972→  const [mostrarSenhaVisivel, setMostrarSenhaVisivel] = useState(false);
+   973→
+   974→  const LINK_SISTEMA = "https://j1ewd51wcs60-d.space-z.ai/";
+   975→
+   976→  const enviarWhatsApp = () => {
+   977→    if (!telefone.trim()) {
+   978→      toast.error("Preencha o telefone para enviar o link.");
+   979→      return;
+   980→    }
+   981→    const telLimpo = telefone.replace(/\D/g, "");
+   982→    const numero = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
+   983→    const msg = encodeURIComponent(
+   984→      `Ola! Aqui e o suporte do ZapFacil Pro. Seu sistema esta pronto para uso. Acesse pelo link abaixo e faca seu cadastro:\n\n${LINK_SISTEMA}\n\nQualquer duvida, estou a disposicao!`
+   985→    );
+   986→    window.open(`https://wa.me/${numero}?text=${msg}`, "_blank");
+   987→  };
+   988→
+   989→  const handleSubmit = (e: React.FormEvent) => {
+   990→    e.preventDefault();
+   991→    if (!empresa.trim()) {
+   992→      toast.error("Nome da empresa e obrigatorio.");
+   993→      return;
+   994→    }
+   995→    if (!responsavel.trim()) {
+   996→      toast.error("Nome do responsavel e obrigatorio.");
+   997→      return;
+   998→    }
+   999→    if (tipoLicenca === "ALUGUEL" && !dataVencimento) {
+  1000→      toast.error("Data de vencimento e obrigatoria para aluguel.");
+  1001→      return;
+  1002→    }
+  1003→    if (ehNovoCadastro && senhaAcesso && senhaAcesso.length < 6) {
+  1004→      toast.error("A senha do cliente deve ter pelo menos 6 caracteres.");
+  1005→      return;
+  1006→    }
+  1007→    if (ehNovoCadastro && senhaAcesso && senhaAcesso !== confirmarSenhaAcesso) {
+  1008→      toast.error("As senhas nao conferem.");
+  1009→      return;
+  1010→    }
+  1011→    if (ehNovoCadastro && !email.trim()) {
+  1012→      toast.error("E-mail e obrigatorio para definir senha de acesso do cliente.");
+  1013→      return;
+  1014→    }
+  1015→
+  1016→    // Montar dadosRegistro com senha se definida pelo admin
+  1017→    let dadosRegistroFinal = sistema?.dadosRegistro || null;
+  1018→    if (ehNovoCadastro && senhaAcesso) {
+  1019→      dadosRegistroFinal = {
+  1020→        usuario: responsavel.trim(),
+  1021→        nomeEmpresa: empresa.trim(),
+  1022→        telefone: telefone.trim(),
+  1023→        email: email.trim().toLowerCase(),
+  1024→        senha: senhaAcesso,
+  1025→        registradoEm: new Date().toISOString(),
+  1026→      };
+  1027→    }
+  1028→
+  1029→    onSalvar({
+  1030→      empresa: empresa.trim(),
+  1031→      responsavel: responsavel.trim(),
+  1032→      telefone: telefone.trim(),
+  1033→      email: email.trim(),
+  1034→      cidade: cidade.trim(),
+  1035→      dataInstalacao,
+  1036→      dataVencimento,
+  1037→      plano,
+  1038→      status,
+  1039→      tipoLicenca,
+  1040→      valorMensal: parseFloat(valorMensal) || 0,
+  1041→      valorAquisicao: parseFloat(valorAquisicao) || 0,
+  1042→      taxaInstalacao: parseFloat(taxaInstalacao) || 0,
+  1043→      observacoes: observacoes.trim(),
+  1044→      zapbotAtivo,
+  1045→      dadosRegistro: dadosRegistroFinal,
+  1046→    });
+  1047→  };
+  1048→
+  1049→  return (
+  1050→    <form onSubmit={handleSubmit} className="space-y-4">
+  1051→      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  1052→        <div className="sm:col-span-2 space-y-1.5">
+  1053→          <Label className="text-xs font-medium">Empresa *</Label>
+  1054→          <Input
+  1055→            value={empresa}
+  1056→            onChange={(e) => setEmpresa(e.target.value)}
+  1057→            placeholder="Nome da empresa"
+  1058→            className="text-sm h-9"
+  1059→          />
+  1060→        </div>
+  1061→        <div className="space-y-1.5">
+  1062→          <Label className="text-xs font-medium">Responsavel *</Label>
+  1063→          <Input
+  1064→            value={responsavel}
+  1065→            onChange={(e) => setResponsavel(e.target.value)}
+  1066→            placeholder="Nome do contato"
+  1067→            className="text-sm h-9"
+  1068→          />
+  1069→        </div>
+  1070→        <div className="space-y-1.5">
+  1071→          <Label className="text-xs font-medium">Telefone</Label>
+  1072→          <Input
+  1073→            value={telefone}
+  1074→            onChange={(e) => setTelefone(e.target.value)}
+  1075→            placeholder="(00) 00000-0000"
+  1076→            className="text-sm h-9"
+  1077→          />
+  1078→        </div>
+  1079→        <div className="space-y-1.5">
+  1080→          <Label className="text-xs font-medium">E-mail</Label>
+  1081→          <Input
+  1082→            type="email"
+  1083→            value={email}
+  1084→            onChange={(e) => setEmail(e.target.value)}
+  1085→            placeholder="email@empresa.com"
+  1086→            className="text-sm h-9"
+  1087→          />
+  1088→        </div>
+  1089→        <div className="space-y-1.5">
+  1090→          <Label className="text-xs font-medium">Cidade</Label>
+  1091→          <Input
+  1092→            value={cidade}
+  1093→            onChange={(e) => setCidade(e.target.value)}
+  1094→            placeholder="Cidade - UF"
+  1095→            className="text-sm h-9"
+  1096→          />
+  1097→        </div>
+  1098→        <div className="space-y-1.5">
+  1099→          <Label className="text-xs font-medium">Data Instalacao</Label>
+  1100→          <Input
+  1101→            type="date"
+  1102→            value={dataInstalacao}
+  1103→            onChange={(e) => setDataInstalacao(e.target.value)}
+  1104→            className="text-sm h-9"
+  1105→          />
+  1106→        </div>
+  1107→        {tipoLicenca === "ALUGUEL" && (
+  1108→          <div className="space-y-1.5">
+  1109→            <Label className="text-xs font-medium">Vencimento *</Label>
+  1110→            <Input
+  1111→              type="date"
+  1112→              value={dataVencimento}
+  1113→              onChange={(e) => setDataVencimento(e.target.value)}
+  1114→              className="text-sm h-9"
+  1115→            />
+  1116→          </div>
+  1117→        )}
+  1118→        <div className="space-y-1.5">
+  1119→          <Label className="text-xs font-medium">Tipo de Licenca</Label>
+  1120→          <Select value={tipoLicenca} onValueChange={(v) => setTipoLicenca(v as TipoLicenca)}>
+  1121→            <SelectTrigger className="text-sm h-9">
+  1122→              <SelectValue />
+  1123→            </SelectTrigger>
+  1124→            <SelectContent>
+  1125→              {TIPOS_LICENCA.map((t) => (
+  1126→                <SelectItem key={t.valor} value={t.valor}>
+  1127→                  <span className="flex flex-col">
+  1128→                    <span>{t.label}</span>
+  1129→                    <span className="text-[10px] text-gray-400">{t.descricao}</span>
+  1130→                  </span>
+  1131→                </SelectItem>
+  1132→              ))}
+  1133→            </SelectContent>
+  1134→          </Select>
+  1135→        </div>
+  1136→        <div className="space-y-1.5">
+  1137→          <Label className="text-xs font-medium">Plano</Label>
+  1138→          <Select value={plano} onValueChange={(v) => setPlano(v as PlanoSistema)}>
+  1139→            <SelectTrigger className="text-sm h-9">
+  1140→              <SelectValue />
+  1141→            </SelectTrigger>
+  1142→            <SelectContent>
+  1143→              {PLANOS.map((p) => (
+  1144→                <SelectItem key={p.valor} value={p.valor}>
+  1145→                  {p.label}
+  1146→                </SelectItem>
+  1147→              ))}
+  1148→            </SelectContent>
+  1149→          </Select>
+  1150→        </div>
+  1151→        <div className="space-y-1.5">
+  1152→          <Label className="text-xs font-medium">Status</Label>
+  1153→          <Select value={status} onValueChange={(v) => setStatus(v as StatusSistema)}>
+  1154→            <SelectTrigger className="text-sm h-9">
+  1155→              <SelectValue />
+  1156→            </SelectTrigger>
+  1157→            <SelectContent>
+  1158→              {STATUS_SISTEMA.map((s) => (
+  1159→                <SelectItem key={s.valor} value={s.valor}>
+  1160→                  {s.label}
+  1161→                </SelectItem>
+  1162→              ))}
+  1163→            </SelectContent>
+  1164→          </Select>
+  1165→        </div>
+  1166→        {tipoLicenca === "ALUGUEL" && (
+  1167→          <div className="space-y-1.5">
+  1168→            <Label className="text-xs font-medium">Valor Mensal (R$)</Label>
+  1169→            <Input
+  1170→              type="number"
+  1171→              step="0.01"
+  1172→              value={valorMensal}
+  1173→              onChange={(e) => setValorMensal(e.target.value)}
+  1174→              placeholder="0,00"
+  1175→              className="text-sm h-9"
+  1176→            />
+  1177→          </div>
+  1178→        )}
+  1179→        {tipoLicenca === "AQUISICAO" && (
+  1180→          <div className="space-y-1.5">
+  1181→            <Label className="text-xs font-medium">Valor Aquisicao (R$)</Label>
+  1182→            <Input
+  1183→              type="number"
+  1184→              step="0.01"
+  1185→              value={valorAquisicao}
+  1186→              onChange={(e) => setValorAquisicao(e.target.value)}
+  1187→              placeholder="0,00"
+  1188→              className="text-sm h-9"
+  1189→            />
+  1190→          </div>
+  1191→        )}
+  1192→        <div className="space-y-1.5">
+  1193→          <Label className="text-xs font-medium">Taxa Instalacao (R$)</Label>
+  1194→          <Input
+  1195→            type="number"
+  1196→            step="0.01"
+  1197→            value={taxaInstalacao}
+  1198→            onChange={(e) => setTaxaInstalacao(e.target.value)}
+  1199→            placeholder="0,00"
+  1200→            className="text-sm h-9"
+  1201→          />
+  1202→        </div>
+  1203→        {/* Senha de acesso (somente novo cadastro) */}
+  1204→        {ehNovoCadastro && (
+  1205→          <div className="sm:col-span-2 border border-dashed border-emerald-300 dark:border-emerald-700 rounded-lg p-3 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-3">
+  1206→            <div className="flex items-center justify-between">
+  1207→              <div className="flex items-center gap-2">
+  1208→                <KeyRound className="h-4 w-4 text-emerald-600" />
+  1209→                <Label className="text-xs font-medium text-emerald-800 dark:text-emerald-300">Senha de Acesso do Cliente</Label>
+  1210→              </div>
+  1211→              <button
+  1212→                type="button"
+  1213→                onClick={() => setMostrarSenhaForm(!mostrarSenhaForm)}
+  1214→                className="text-[10px] text-emerald-600 hover:text-emerald-800 underline"
+  1215→              >
+  1216→                {mostrarSenhaForm ? "Ocultar" : "Definir senha"}
+  1217→              </button>
+  1218→            </div>
+  1219→            {mostrarSenhaForm && (
+  1220→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  1221→                <div className="space-y-1.5">
+  1222→                  <Label className="text-[10px] font-medium text-gray-600">Senha *</Label>
+  1223→                  <div className="relative">
+  1224→                    <Input
+  1225→                      type={mostrarSenhaVisivel ? "text" : "password"}
+  1226→                      value={senhaAcesso}
+  1227→                      onChange={(e) => setSenhaAcesso(e.target.value)}
+  1228→                      placeholder="Min. 6 caracteres"
+  1229→                      className="text-sm h-9 pr-10"
+  1230→                    />
+  1231→                    <button
+  1232→                      type="button"
+  1233→                      onClick={() => setMostrarSenhaVisivel(!mostrarSenhaVisivel)}
+  1234→                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+  1235→                    >
+  1236→                      {mostrarSenhaVisivel ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+  1237→                    </button>
+  1238→                  </div>
+  1239→                </div>
+  1240→                <div className="space-y-1.5">
+  1241→                  <Label className="text-[10px] font-medium text-gray-600">Confirmar Senha *</Label>
+  1242→                  <Input
+  1243→                    type="password"
+  1244→                    value={confirmarSenhaAcesso}
+  1245→                    onChange={(e) => setConfirmarSenhaAcesso(e.target.value)}
+  1246→                    placeholder="Repita a senha"
+  1247→                    className="text-sm h-9"
+  1248→                  />
+  1249→                </div>
+  1250→                <div className="sm:col-span-2">
+  1251→                  <p className="text-[10px] text-gray-500 leading-relaxed">
+  1252→                    Defina uma senha generica para o cliente. Ele podera altera-la apos o primeiro acesso.
+  1253→                    Sem senha, o cliente precisara se cadastrar pelo link.
+  1254→                  </p>
+  1255→                </div>
+  1256→              </div>
+  1257→            )}
+  1258→          </div>
+  1259→        )}
+  1260→        {/* ZapBot Ativo */}
+  1261→        <div className="sm:col-span-2 flex items-center justify-between border border-dashed border-emerald-300 dark:border-emerald-700 rounded-lg p-3 bg-emerald-50/50 dark:bg-emerald-950/20">
+  1262→          <div className="flex items-center gap-2">
+  1263→            <Bot className="h-4 w-4 text-emerald-600" />
+  1264→            <div>
+  1265→              <Label className="text-xs font-medium text-emerald-800 dark:text-emerald-300">ZapBot WhatsApp</Label>
+  1266→              <p className="text-[10px] text-gray-500 dark:text-gray-400">Chatbot automatico no painel do cliente</p>
+  1267→            </div>
+  1268→          </div>
+  1269→          <div className="flex items-center gap-2">
+  1270→            <span className={`text-[10px] font-semibold ${zapbotAtivo ? "text-emerald-600" : "text-gray-400"}`}>
+  1271→              {zapbotAtivo ? "Ativo" : "Inativo"}
+  1272→            </span>
+  1273→            <Switch checked={zapbotAtivo} onCheckedChange={setZapbotAtivo} />
+  1274→          </div>
+  1275→        </div>
+  1276→        <div className="sm:col-span-2 space-y-1.5">
+  1277→          <Label className="text-xs font-medium">Observacoes</Label>
+  1278→          <Textarea
+  1279→            value={observacoes}
+  1280→            onChange={(e) => setObservacoes(e.target.value)}
+  1281→            placeholder="Notas sobre o cliente..."
+  1282→            className="text-sm min-h-[60px]"
+  1283→          />
+  1284→        </div>
+  1285→      </div>
+  1286→      <div className="flex gap-2 justify-end pt-2">
+  1287→        {!sistema && (
+  1288→          <Button
+  1289→            type="button"
+  1290→            size="sm"
+  1291→            className="text-xs bg-green-600 hover:bg-green-700"
+  1292→            onClick={enviarWhatsApp}
+  1293→          >
+  1294→            <MessageCircle className="h-3.5 w-3.5 mr-1.5" />
+  1295→            Enviar Link via WhatsApp
+  1296→          </Button>
+  1297→        )}
+  1298→        <Button
+  1299→          type="button"
+  1300→          variant="ghost"
+  1301→          size="sm"
+  1302→          className="text-xs"
+  1303→          onClick={onCancelar}
+  1304→        >
+  1305→          Cancelar
+  1306→        </Button>
+  1307→        <Button
+  1308→          type="submit"
+  1309→          size="sm"
+  1310→          className="text-xs bg-emerald-600 hover:bg-emerald-700"
+  1311→        >
+  1312→          {sistema ? "Salvar Alteracoes" : "Cadastrar Sistema"}
+  1313→        </Button>
+  1314→      </div>
+  1315→    </form>
+  1316→  );
+  1317→}
+  1318→
+  1319→// =============================================
+  1320→// SECAO RECUPERACOES DE SENHA
+  1321→// =============================================
+  1322→type SubAbaRecuperacao = "enviar" | "pedidos";
+  1323→
+  1324→function SecaoRecuperacoes() {
+  1325→  const { pedidosRecuperacao, sistemas, resolverPedidoRecuperacao, limparPedidosResolvidos, recarregarDados } =
+  1326→    useAdminStore();
+  1327→  const [subAba, setSubAba] = useState<SubAbaRecuperacao>("enviar");
+  1328→  const [mostrarResolvidos, setMostrarResolvidos] = useState(false);
+  1329→
+  1330→  // --- Estado para "Enviar Dados de Acesso" ---
+  1331→  const [buscaCliente, setBuscaCliente] = useState("");
+  1332→  const [clienteSelecionado, setClienteSelecionado] = useState<SistemaCliente | null>(null);
+  1333→  const [dialogConfirmarEnvio, setDialogConfirmarEnvio] = useState(false);
+  1334→  const [telefoneEnvio, setTelefoneEnvio] = useState("");
+  1335→
+  1336→  // Recarrega dados do localStorage ao montar (resolve pedidos criados em outra pagina)
+  1337→  useEffect(() => {
+  1338→    try { recarregarDados(); } catch (e) { console.warn("Erro ao recarregar dados:", e); }
+  1339→  // eslint-disable-next-line react-hooks/exhaustive-deps
+  1340→  }, []);
+  1341→
+  1342→  // --- Pedidos de recuperacao ---
+  1343→  const pendentes = pedidosRecuperacao.filter((p) => p.status === "PENDENTE");
+  1344→  const resolvidos = pedidosRecuperacao.filter((p) => p.status !== "PENDENTE");
+  1345→  const listaExibida = mostrarResolvidos ? [...pendentes, ...resolvidos] : pendentes;
+  1346→
+  1347→  // --- Filtro de clientes para envio proativo ---
+  1348→  const clientesFiltrados = useMemo(() => {
+  1349→    if (!buscaCliente.trim()) return sistemas;
+  1350→    const termo = buscaCliente.toLowerCase().trim();
+  1351→    return sistemas.filter((s) => {
+  1352→      try {
+  1353→        return (
+  1354→          (s.empresa || "").toLowerCase().includes(termo) ||
+  1355→          (s.responsavel || "").toLowerCase().includes(termo) ||
+  1356→          (s.email || "").toLowerCase().includes(termo) ||
+  1357→          (s.telefone || "").includes(termo) ||
+  1358→          (s.cidade || "").toLowerCase().includes(termo)
+  1359→        );
+  1360→      } catch {
+  1361→        return false;
+  1362→      }
+  1363→    });
+  1364→  }, [sistemas, buscaCliente]);
+  1365→
+  1366→  // --- Funcoes auxiliares ---
+  1367→  function buscarCredenciaisCliente(email: string) {
+  1368→    const sistema = sistemas.find(
+  1369→      (s) =>
+  1370→        s.email.toLowerCase() === email.toLowerCase() ||
+  1371→        s.dadosRegistro?.email.toLowerCase() === email.toLowerCase()
+  1372→    );
+  1373→    if (sistema?.dadosRegistro) {
+  1374→      return {
+  1375→        nome: sistema.dadosRegistro.usuario || sistema.responsavel,
+  1376→        empresa: sistema.dadosRegistro.nomeEmpresa || sistema.empresa,
+  1377→        telefone: sistema.dadosRegistro.telefone || sistema.telefone || "",
+  1378→        email: sistema.dadosRegistro.email || sistema.email,
+  1379→      };
+  1380→    }
+  1381→    const s = sistemas.find((s) => s.email.toLowerCase() === email.toLowerCase());
+  1382→    if (s) {
+  1383→      return { nome: s.responsavel, empresa: s.empresa, telefone: s.telefone, email: s.email };
+  1384→    }
+  1385→    return null;
+  1386→  }
+  1387→
+  1388→  function formatarDataISO(iso: string) {
+  1389→    try {
+  1390→      const d = new Date(iso);
+  1391→      return d.toLocaleDateString("pt-BR", {
+  1392→        day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit",
+  1393→      });
+  1394→    } catch (_e) { return iso; }
+  1395→  }
+  1396→
+  1397→  // --- Enviar dados proativamente via WhatsApp ---
+  1398→  function handleSelecionarCliente(cliente: SistemaCliente) {
+  1399→    setClienteSelecionado(cliente);
+  1400→    setTelefoneEnvio(cliente.dadosRegistro?.telefone || cliente.telefone || "");
+  1401→  }
+  1402→
+  1403→  function confirmarEnvioProativo() {
+  1404→    if (!clienteSelecionado) return;
+  1405→    const telDestino = telefoneEnvio.trim() || clienteSelecionado.dadosRegistro?.telefone || clienteSelecionado.telefone;
+  1406→    if (!telDestino) {
+  1407→      toast.error("Nenhum telefone disponivel. Informe o numero do cliente.");
+  1408→      return;
+  1409→    }
+  1410→    const telLimpo = telDestino.replace(/\D/g, "");
+  1411→    const numero = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
+  1412→    const nomeCliente = clienteSelecionado.dadosRegistro?.usuario || clienteSelecionado.responsavel;
+  1413→    const nomeEmpresa = clienteSelecionado.dadosRegistro?.nomeEmpresa || clienteSelecionado.empresa;
+  1414→    const emailLogin = clienteSelecionado.dadosRegistro?.email || clienteSelecionado.email;
+  1415→
+  1416→    const msg = encodeURIComponent(
+  1417→      `Ola ${nomeCliente}! Aqui e o suporte do ZapFacil Pro.\n\nEstamos enviando seus dados de acesso ao sistema da ${nomeEmpresa}.\n\n*Link de acesso:*\nhttps://j1ewd51wcs60-d.space-z.ai/\n\nSeu e-mail de login: *${emailLogin}*\n\nCaso nao lembre a senha, podemos redefinir juntos. Basta responder esta mensagem.\n\nQualquer duvida, estou a disposicao!`
+  1418→    );
+  1419→    window.open(`https://wa.me/${numero}?text=${msg}`, "_blank");
+  1420→    setDialogConfirmarEnvio(false);
+  1421→    toast.success("WhatsApp aberto com os dados de acesso do cliente!");
+  1422→  }
+  1423→
+  1424→  // --- Enviar dados via WhatsApp (pedido do cliente) ---
+  1425→  function enviarCredenciaisWhatsApp(pedido: (typeof pedidosRecuperacao)[0]) {
+  1426→    const cliente = buscarCredenciaisCliente(pedido.email);
+  1427→    const telefoneDestino = pedido.telefoneSolicitado || cliente?.telefone || "";
+  1428→    if (!telefoneDestino) {
+  1429→      toast.error("Nenhum telefone disponivel para enviar. Peca ao cliente o numero.");
+  1430→      return;
+  1431→    }
+  1432→    const telLimpo = telefoneDestino.replace(/\D/g, "");
+  1433→    const numero = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
+  1434→    const nomeCliente = cliente?.nome || "Cliente";
+  1435→    const nomeEmpresa = cliente?.empresa || "sua empresa";
+  1436→    const msg = encodeURIComponent(
+  1437→      `Ola ${nomeCliente}! Aqui e o suporte do ZapFacil Pro.\n\nVoce solicitou a recuperacao dos seus dados de acesso ao sistema da ${nomeEmpresa}.\n\n*Link de acesso:*\nhttps://j1ewd51wcs60-d.space-z.ai/\n\nSeu e-mail de login: *${pedido.email}*\n\nCaso nao lembre a senha, podemos redefinir juntos. Responda esta mensagem.\n\nQualquer duvida, estou a disposicao!`
+  1438→    );
+  1439→    window.open(`https://wa.me/${numero}?text=${msg}`, "_blank");
+  1440→    resolverPedidoRecuperacao(pedido.id, "ENVIADO");
+  1441→    toast.success("WhatsApp aberto com as credenciais! Pedido marcado como enviado.");
+  1442→  }
+  1443→
+  1444→  return (
+  1445→    <div className="space-y-6">
+  1446→      {/* Header */}
+  1447→      <div>
+  1448→        <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+  1449→          <KeyRound className="h-5 w-5 text-amber-500" />
+  1450→          Recuperacao de Acesso
+  1451→        </h2>
+  1452→        <p className="text-sm text-gray-500 mt-0.5">
+  1453→          Envie dados de acesso para clientes ou atenda pedidos de recuperacao
+  1454→        </p>
+  1455→      </div>
+  1456→
+  1457→      {/* Sub-abas */}
+  1458→      <div className="flex gap-2 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
+  1459→        <button
+  1460→          onClick={() => setSubAba("enviar")}
+  1461→          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
+  1462→            subAba === "enviar"
+  1463→              ? "bg-white dark:bg-gray-700 text-emerald-700 dark:text-emerald-400 shadow-sm"
+  1464→              : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+  1465→          }`}
+  1466→        >
+  1467→          <MessageCircle className="h-4 w-4" />
+  1468→          Enviar Dados de Acesso
+  1469→          {sistemas.length > 0 && (
+  1470→            <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+  1471→              subAba === "enviar" ? "bg-emerald-100 text-emerald-700" : "bg-gray-200 dark:bg-gray-600 text-gray-500"
+  1472→            }`}>{sistemas.length}</span>
+  1473→          )}
+  1474→        </button>
+  1475→        <button
+  1476→          onClick={() => setSubAba("pedidos")}
+  1477→          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
+  1478→            subAba === "pedidos"
+  1479→              ? "bg-white dark:bg-gray-700 text-amber-700 dark:text-amber-400 shadow-sm"
+  1480→              : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+  1481→          }`}
+  1482→        >
+  1483→          <Clock className="h-4 w-4" />
+  1484→          Pedidos de Recuperacao
+  1485→          {pendentes.length > 0 && (
+  1486→            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+  1487→              subAba === "pedidos" ? "bg-amber-100 text-amber-700" : "bg-amber-200 text-amber-800"
+  1488→            }`}>{pendentes.length}</span>
+  1489→          )}
+  1490→        </button>
+  1491→      </div>
+  1492→
+  1493→      {/* ============================================= */}
+  1494→      {/* SUB-ABA: ENVIAR DADOS DE ACESSO (proativo)    */}
+  1495→      {/* ============================================= */}
+  1496→      {subAba === "enviar" && (
+  1497→        <div className="space-y-4">
+  1498→          {/* Busca */}
+  1499→          <Card>
+  1500→            <CardContent className="p-4 space-y-3">
+  1501→              <div className="relative">
+  1502→                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+  1503→                <Input
+  1504→                  placeholder="Buscar por nome, empresa, e-mail ou telefone..."
+  1505→                  value={buscaCliente}
+  1506→                  onChange={(e) => setBuscaCliente(e.target.value)}
+  1507→                  className="pl-9 text-sm"
+  1508→                />
+  1509→              </div>
+  1510→              {buscaCliente.trim() && (
+  1511→                <p className="text-xs text-gray-400">
+  1512→                  {clientesFiltrados.length} cliente{clientesFiltrados.length !== 1 ? "s" : ""} encontrado{clientesFiltrados.length !== 1 ? "s" : ""}
+  1513→                </p>
+  1514→              )}
+  1515→            </CardContent>
+  1516→          </Card>
+  1517→
+  1518→          {/* Lista de clientes */}
+  1519→          {sistemas.length === 0 ? (
+  1520→            <Card>
+  1521→              <CardContent className="py-16 text-center">
+  1522→                <Users className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+  1523→                <p className="text-sm text-gray-500 font-medium">Nenhum cliente cadastrado</p>
+  1524→                <p className="text-xs text-gray-400 mt-1">
+  1525→                  Cadastre clientes na aba "Sistemas" para enviar dados de acesso.
+  1526→                </p>
+  1527→              </CardContent>
+  1528→            </Card>
+  1529→          ) : clientesFiltrados.length === 0 ? (
+  1530→            <Card>
+  1531→              <CardContent className="py-12 text-center">
+  1532→                <Search className="h-10 w-10 text-gray-300 mx-auto mb-3" />
+  1533→                <p className="text-sm text-gray-500 font-medium">Nenhum cliente encontrado</p>
+  1534→                <p className="text-xs text-gray-400 mt-1">Tente buscar por outro termo.</p>
+  1535→              </CardContent>
+  1536→            </Card>
+  1537→          ) : (
+  1538→            <div className="space-y-2">
+  1539→              {clientesFiltrados.map((sistema) => {
+  1540→                const isSelected = clienteSelecionado?.id === sistema.id;
+  1541→                const temTelefone = !!(sistema.dadosRegistro?.telefone || sistema.telefone);
+  1542→                const emailLogin = sistema.dadosRegistro?.email || sistema.email;
+  1543→                const nomeExibido = sistema.dadosRegistro?.usuario || sistema.responsavel;
+  1544→                const empresaExibida = sistema.dadosRegistro?.nomeEmpresa || sistema.empresa;
+  1545→                const telExibido = sistema.dadosRegistro?.telefone || sistema.telefone;
+  1546→
+  1547→                return (
+  1548→                  <Card
+  1549→                    key={sistema.id}
+  1550→                    className={`cursor-pointer transition-all hover:shadow-md ${
+  1551→                      isSelected
+  1552→                        ? "ring-2 ring-emerald-500 border-emerald-300 dark:border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/20"
+  1553→                        : "hover:border-emerald-200 dark:hover:border-emerald-800"
+  1554→                    }`}
+  1555→                    onClick={() => handleSelecionarCliente(sistema)}
+  1556→                  >
+  1557→                    <CardContent className="p-4">
+  1558→                      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+  1559→                        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-white font-bold text-sm ${
+  1560→                          isSelected ? "bg-emerald-600" : "bg-gray-400 dark:bg-gray-600"
+  1561→                        }`}>
+  1562→                          {(nomeExibido || "?").charAt(0).toUpperCase()}
+  1563→                        </div>
+  1564→                        <div className="flex-1 min-w-0">
+  1565→                          <div className="flex items-center gap-2 flex-wrap">
+  1566→                            <span className="font-semibold text-sm text-gray-900 dark:text-gray-100">{nomeExibido}</span>
+  1567→                            <Badge variant="outline" className="text-[10px]">{empresaExibida}</Badge>
+  1568→                            <Badge className={`text-[10px] ${
+  1569→                              sistema.status === "ATIVO" ? "bg-emerald-100 text-emerald-700"
+  1570→                              : sistema.status === "TRIAL" ? "bg-blue-100 text-blue-700"
+  1571→                              : sistema.status === "EXPIRADO" ? "bg-red-100 text-red-700"
+  1572→                              : "bg-gray-100 text-gray-500"
+  1573→                            }`}>{sistema.status}</Badge>
+  1574→                          </div>
+  1575→                          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+  1576→                            <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{emailLogin}</span>
+  1577→                            {telExibido && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{telExibido}</span>}
+  1578→                            {sistema.cidade && <span>{sistema.cidade}</span>}
+  1579→                          </div>
+  1580→                        </div>
+  1581→                        <div className="flex items-center gap-2 shrink-0">
+  1582→                          {temTelefone ? (
+  1583→                            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-xs h-8"
+  1584→                              onClick={(e) => { e.stopPropagation(); handleSelecionarCliente(sistema); setDialogConfirmarEnvio(true); }}>
+  1585→                              <MessageCircle className="h-3.5 w-3.5 mr-1" />Enviar WhatsApp
+  1586→                            </Button>
+  1587→                          ) : (
+  1588→                            <Button size="sm" variant="outline" className="text-xs h-8 text-amber-600 border-amber-300"
+  1589→                              onClick={(e) => { e.stopPropagation(); handleSelecionarCliente(sistema); setDialogConfirmarEnvio(true); }}>
+  1590→                              <AlertTriangle className="h-3.5 w-3.5 mr-1" />Sem telefone
+  1591→                            </Button>
+  1592→                          )}
+  1593→                        </div>
+  1594→                      </div>
+  1595→                    </CardContent>
+  1596→                  </Card>
+  1597→                );
+  1598→              })}
+  1599→            </div>
+  1600→          )}
+  1601→
+  1602→          {/* Dialog confirmar envio */}
+  1603→          <Dialog open={dialogConfirmarEnvio} onOpenChange={setDialogConfirmarEnvio}>
+  1604→            <DialogContent className="sm:max-w-md">
+  1605→              <DialogHeader>
+  1606→                <DialogTitle className="flex items-center gap-2">
+  1607→                  <MessageCircle className="h-5 w-5 text-emerald-600" />
+  1608→                  Enviar Dados de Acesso
+  1609→                </DialogTitle>
+  1610→              </DialogHeader>
+  1611→              {clienteSelecionado && (
+  1612→                <div className="space-y-4">
+  1613→                  <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 space-y-2">
+  1614→                    <div className="flex items-center gap-3">
+  1615→                      <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900 flex items-center justify-center text-emerald-700 dark:text-emerald-300 font-bold text-sm">
+  1616→                        {(clienteSelecionado.dadosRegistro?.usuario || clienteSelecionado.responsavel || "?").charAt(0).toUpperCase()}
+  1617→                      </div>
+  1618→                      <div>
+  1619→                        <p className="font-semibold text-sm text-gray-900 dark:text-gray-100">
+  1620→                          {clienteSelecionado.dadosRegistro?.usuario || clienteSelecionado.responsavel}
+  1621→                        </p>
+  1622→                        <p className="text-xs text-gray-500">{clienteSelecionado.dadosRegistro?.nomeEmpresa || clienteSelecionado.empresa}</p>
+  1623→                      </div>
+  1624→                    </div>
+  1625→                    <Separator />
+  1626→                    <div className="space-y-1.5">
+  1627→                      <div className="flex items-center gap-2 text-xs">
+  1628→                        <Mail className="h-3.5 w-3.5 text-gray-400" />
+  1629→                        <span className="text-gray-500">E-mail de login:</span>
+  1630→                        <span className="font-medium text-gray-900 dark:text-gray-100">
+  1631→                          {clienteSelecionado.dadosRegistro?.email || clienteSelecionado.email}
+  1632→                        </span>
+  1633→                      </div>
+  1634→                      <div className="flex items-center gap-2 text-xs">
+  1635→                        <ShieldCheck className="h-3.5 w-3.5 text-gray-400" />
+  1636→                        <span className="text-gray-500">Status:</span>
+  1637→                        <Badge className="text-[10px] bg-emerald-100 text-emerald-700">{clienteSelecionado.status}</Badge>
+  1638→                      </div>
+  1639→                    </div>
+  1640→                  </div>
+  1641→                  <div className="space-y-2">
+  1642→                    <Label className="text-sm font-medium">WhatsApp de destino</Label>
+  1643→                    <Input placeholder="Ex: 11999999999" value={telefoneEnvio} onChange={(e) => setTelefoneEnvio(e.target.value)} />
+  1644→                    <p className="text-[11px] text-gray-400">Numero do WhatsApp que recebera a mensagem com os dados de acesso.</p>
+  1645→                  </div>
+  1646→                  <div className="space-y-2">
+  1647→                    <Label className="text-sm font-medium">Preview da mensagem</Label>
+  1648→                    <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3">
+  1649→                      <p className="text-xs text-emerald-800 dark:text-emerald-300 whitespace-pre-line leading-relaxed">
+  1650→                        Ola {clienteSelecionado.dadosRegistro?.usuario || clienteSelecionado.responsavel}! Aqui e o suporte do ZapFacil Pro.
+  1651→
+  1652→Estamos enviando seus dados de acesso ao sistema da {clienteSelecionado.dadosRegistro?.nomeEmpresa || clienteSelecionado.empresa}.
+  1653→
+  1654→Link de acesso:
+  1655→https://j1ewd51wcs60-d.space-z.ai/
+  1656→
+  1657→Seu e-mail de login: {clienteSelecionado.dadosRegistro?.email || clienteSelecionado.email}
+  1658→
+  1659→Caso nao lembre a senha, podemos redefinir juntos. Basta responder esta mensagem.
+  1660→
+  1661→Qualquer duvida, estou a disposicao!
+  1662→                      </p>
+  1663→                    </div>
+  1664→                  </div>
+  1665→                  <div className="flex gap-3 pt-2">
+  1666→                    <Button variant="outline" className="flex-1 text-sm" onClick={() => setDialogConfirmarEnvio(false)}>Cancelar</Button>
+  1667→                    <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-sm" onClick={confirmarEnvioProativo} disabled={!telefoneEnvio.trim()}>
+  1668→                      <MessageCircle className="h-4 w-4 mr-2" />Abrir WhatsApp
+  1669→                    </Button>
+  1670→                  </div>
+  1671→                </div>
+  1672→              )}
+  1673→            </DialogContent>
+  1674→          </Dialog>
+  1675→
+  1676→          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3">
+  1677→            <MessageCircle className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+  1678→            <div className="text-xs text-emerald-700 leading-relaxed">
+  1679→              <strong>Como enviar:</strong> Busque o cliente pelo nome, empresa ou e-mail. Clique em <strong>"Enviar WhatsApp"</strong> ao lado do cliente. O WhatsApp sera aberto com uma mensagem contendo o link de acesso e o e-mail de login. Voce pode editar o numero de destino antes de enviar.
+  1680→            </div>
+  1681→          </div>
+  1682→        </div>
+  1683→      )}
+  1684→
+  1685→      {/* ============================================= */}
+  1686→      {/* SUB-ABA: PEDIDOS DE RECUPERACAO (reativo)     */}
+  1687→      {/* ============================================= */}
+  1688→      {subAba === "pedidos" && (
+  1689→        <div className="space-y-4">
+  1690→          <div className="flex items-center justify-end gap-2">
+  1691→            {resolvidos.length > 0 && (
+  1692→              <Button variant="outline" size="sm" className="text-xs" onClick={() => setMostrarResolvidos(!mostrarResolvidos)}>
+  1693→                {mostrarResolvidos ? "Ocultar resolvidos" : `Ver resolvidos (${resolvidos.length})`}
+  1694→              </Button>
+  1695→            )}
+  1696→            {resolvidos.length > 0 && (
+  1697→              <Button variant="ghost" size="sm" className="text-xs text-red-500 hover:text-red-600"
+  1698→                onClick={() => { limparPedidosResolvidos(); toast.success("Pedidos resolvidos removidos!"); }}>
+  1699→                <Trash2 className="h-3.5 w-3.5 mr-1" />Limpar
+  1700→              </Button>
+  1701→            )}
+  1702→          </div>
+  1703→
+  1704→          <div className="grid grid-cols-3 gap-3">
+  1705→            <Card className="bg-amber-50 border-amber-200">
+  1706→              <CardContent className="p-3 text-center">
+  1707→                <p className="text-xl font-bold text-amber-700">{pendentes.length}</p>
+  1708→                <p className="text-[10px] text-amber-600 uppercase tracking-wider font-medium">Pendentes</p>
+  1709→              </CardContent>
+  1710→            </Card>
+  1711→            <Card className="bg-emerald-50 border-emerald-200">
+  1712→              <CardContent className="p-3 text-center">
+  1713→                <p className="text-xl font-bold text-emerald-700">
+  1714→                  {pedidosRecuperacao.filter((p) => p.status === "ENVIADO").length}
+  1715→                </p>
+  1716→                <p className="text-[10px] text-emerald-600 uppercase tracking-wider font-medium">Enviados</p>
+  1717→              </CardContent>
+  1718→            </Card>
+  1719→            <Card className="bg-gray-50 border-gray-200">
+  1720→              <CardContent className="p-3 text-center">
+  1721→                <p className="text-xl font-bold text-gray-700">{pedidosRecuperacao.length}</p>
+  1722→                <p className="text-[10px] text-gray-500 uppercase tracking-wider font-medium">Total</p>
+  1723→              </CardContent>
+  1724→            </Card>
+  1725→          </div>
+  1726→
+  1727→          {listaExibida.length === 0 ? (
+  1728→            <Card>
+  1729→              <CardContent className="py-16 text-center">
+  1730→                <KeyRound className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+  1731→                <p className="text-sm text-gray-500 font-medium">Nenhum pedido de recuperacao</p>
+  1732→                <p className="text-xs text-gray-400 mt-1">
+  1733→                  {mostrarResolvidos
+  1734→                    ? "Todos os pedidos foram resolvidos e limpos."
+  1735→                    : "Quando um cliente clicar em \"Esqueceu a senha?\" na tela de login, o pedido aparecera aqui."}
+  1736→                </p>
+  1737→              </CardContent>
+  1738→            </Card>
+  1739→          ) : (
+  1740→            <div className="space-y-3">
+  1741→              {listaExibida.map((pedido) => {
+  1742→                const cliente = buscarCredenciaisCliente(pedido.email);
+  1743→                const isPendente = pedido.status === "PENDENTE";
+  1744→                return (
+  1745→                  <Card key={pedido.id} className={`overflow-hidden ${!isPendente ? "opacity-60" : ""}`}>
+  1746→                    <CardContent className="p-4">
+  1747→                      <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+  1748→                        <div className="flex-1 min-w-0 space-y-2">
+  1749→                          <div className="flex items-center gap-2 flex-wrap">
+  1750→                            <span className="font-semibold text-sm text-gray-900">{cliente?.nome || pedido.email}</span>
+  1751→                            {cliente?.empresa && <Badge variant="outline" className="text-[10px]">{cliente.empresa}</Badge>}
+  1752→                            <Badge className={`text-[10px] ${
+  1753→                              pedido.status === "PENDENTE" ? "bg-amber-100 text-amber-700"
+  1754→                              : pedido.status === "ENVIADO" ? "bg-emerald-100 text-emerald-700"
+  1755→                              : "bg-gray-100 text-gray-500"
+  1756→                            }`}>
+  1757→                              {pedido.status === "PENDENTE" ? "Pendente" : pedido.status === "ENVIADO" ? "Enviado" : "Ignorado"}
+  1758→                            </Badge>
+  1759→                          </div>
+  1760→                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+  1761→                            <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{pedido.email}</span>
+  1762→                            {pedido.telefoneSolicitado && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{pedido.telefoneSolicitado}</span>}
+  1763→                            <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{formatarDataISO(pedido.dataPedido)}</span>
+  1764→                          </div>
+  1765→                          {cliente && !cliente?.telefone && !pedido.telefoneSolicitado && isPendente && (
+  1766→                            <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 flex items-start gap-2">
+  1767→                              <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
+  1768→                              <p className="text-[11px] text-amber-700">Nenhum telefone cadastrado para este cliente. Voce precisara pedir o numero diretamente.</p>
+  1769→                            </div>
+  1770→                          )}
+  1771→                          {pedido.dataResposta && <p className="text-[10px] text-gray-400">Respondido em {formatarDataISO(pedido.dataResposta)}</p>}
+  1772→                        </div>
+  1773→                        {isPendente && (
+  1774→                          <div className="flex items-center gap-2 shrink-0">
+  1775→                            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-xs h-9" onClick={() => enviarCredenciaisWhatsApp(pedido)}>
+  1776→                              <MessageCircle className="h-3.5 w-3.5 mr-1" />Enviar WhatsApp
+  1777→                            </Button>
+  1778→                            <Button variant="ghost" size="sm" className="text-xs h-9 text-gray-500 hover:text-gray-700"
+  1779→                              onClick={() => { resolverPedidoRecuperacao(pedido.id, "IGNORADO"); toast.info("Pedido marcado como ignorado."); }}>
+  1780→                              Ignorar
+  1781→                            </Button>
+  1782→                          </div>
+  1783→                        )}
+  1784→                      </div>
+  1785→                    </CardContent>
+  1786→                  </Card>
+  1787→                );
+  1788→              })}
+  1789→            </div>
+  1790→          )}
+  1791→
+  1792→          <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
+  1793→            <MessageCircle className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+  1794→            <div className="text-xs text-blue-700 leading-relaxed">
+  1795→              <strong>Como funciona:</strong> Quando um cliente clica em "Esqueceu a senha?" na tela de login, ele informa o e-mail e opcionalmente o WhatsApp. O pedido aparece aqui com status "Pendente". Clique em "Enviar WhatsApp" para abrir o WhatsApp com a mensagem contendo o link de acesso e o e-mail do cliente.
+  1796→            </div>
+  1797→          </div>
+  1798→        </div>
+  1799→      )}
+  1800→    </div>
+  1801→  );
+  1802→}
+  1803→
+  1804→
+  1805→// =============================================
+  1806→// DIALOG EMAIL RECUPERACAO FORM
+  1807→// =============================================
+  1808→function DialogEmailRecuperacaoForm() {
+  1809→  const { emailRecuperacao, configurarEmailRecuperacao } = useAdminStore();
+  1810→  const [email, setEmail] = useState(emailRecuperacao || "");
+  1811→  const [salvando, setSalvando] = useState(false);
+  1812→
+  1813→  const handleSalvar = () => {
+  1814→    if (!email.trim() || !email.includes("@")) {
+  1815→      toast.error("Informe um e-mail valido.");
+  1816→      return;
+  1817→    }
+  1818→    setSalvando(true);
+  1819→    setTimeout(() => {
+  1820→      configurarEmailRecuperacao(email.trim().toLowerCase());
+  1821→      setSalvando(false);
+  1822→      toast.success("E-mail de recuperacao atualizado com sucesso!");
+  1823→    }, 500);
+  1824→  };
+  1825→
+  1826→  return (
+  1827→    <div className="space-y-3">
+  1828→      <div className="space-y-1.5">
+  1829→        <Label className="text-xs font-medium">E-mail de recuperacao</Label>
+  1830→        <div className="relative">
+  1831→          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+  1832→          <Input
+  1833→            type="email"
+  1834→            placeholder="recuperacao@seuemail.com"
+  1835→            value={email}
+  1836→            onChange={(e) => setEmail(e.target.value)}
+  1837→            className="pl-10 h-10 text-sm"
+  1838→            onKeyDown={(e) => e.key === "Enter" && handleSalvar()}
+  1839→          />
+  1840→        </div>
+  1841→      </div>
+  1842→      {emailRecuperacao && (
+  1843→        <div className="bg-gray-50 rounded-lg px-3 py-2">
+  1844→          <p className="text-[10px] text-gray-400">Atualmente configurado:</p>
+  1845→          <p className="text-xs text-gray-600 font-medium">{emailRecuperacao}</p>
+  1846→        </div>
+  1847→      )}
+  1848→      <div className="flex gap-2 justify-end pt-1">
+  1849→        <Button
+  1850→          size="sm"
+  1851→          className="text-xs bg-emerald-600 hover:bg-emerald-700"
+  1852→          onClick={handleSalvar}
+  1853→          disabled={salvando}
+  1854→        >
+  1855→          {salvando ? (
+  1856→            <span className="flex items-center gap-2">
+  1857→              <span className="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+  1858→              Salvando...
+  1859→            </span>
+  1860→          ) : (
+  1861→            "Salvar"
+  1862→          )}
+  1863→        </Button>
+  1864→      </div>
+  1865→    </div>
+  1866→  );
+  1867→}
+  1868→
+  1869→
+  1870→// =============================================
+  1871→// SECAO SISTEMAS (aba principal)
+  1872→// =============================================
+  1873→function SecaoSistemas({
+  1874→  onNovo,
+  1875→  onVerDetalhe,
+  1876→  onEditar,
+  1877→  onRemover,
+  1878→  onMudarAba,
+  1879→  onWhatsApp,
+  1880→}: {
+  1881→  onNovo: () => void;
+  1882→  onVerDetalhe: (s: SistemaCliente) => void;
+  1883→  onEditar: (s: SistemaCliente) => void;
+  1884→  onRemover: (id: string) => void;
+  1885→  onMudarAba: (aba: AbaAdmin) => void;
+  1886→  onWhatsApp: (tel: string, sistema?: SistemaCliente) => void;
+  1887→}) {
+  1888→  const { sistemas, getCobrancasBySistema } = useAdminStore();
+  1889→  const [busca, setBusca] = useState("");
+  1890→  const [filtroStatus, setFiltroStatus] = useState<string>("TODOS");
+  1891→  const [filtroPlano, setFiltroPlano] = useState<string>("TODOS");
+  1892→
+  1893→  const getStatusInfo = (status: StatusSistema) =>
+  1894→    STATUS_SISTEMA.find((s) => s.valor === status) || STATUS_SISTEMA[3];
+  1895→  const getPlanoInfo = (plano: PlanoSistema) =>
+  1896→    PLANOS.find((p) => p.valor === plano) || PLANOS[0];
+  1897→  const getTipoLicencaInfo = (tipo: TipoLicenca) =>
+  1898→    TIPOS_LICENCA.find((t) => t.valor === tipo) || TIPOS_LICENCA[0];
+  1899→
+  1900→
+  1901→  const stats = useMemo(() => {
+  1902→    const ativos = sistemas.filter((s) => s.status === "ATIVO").length;
+  1903→    const trials = sistemas.filter((s) => s.status === "TRIAL").length;
+  1904→    const expirados = sistemas.filter((s) => s.status === "EXPIRADO").length;
+  1905→    const receitaMensal = sistemas
+  1906→      .filter((s) => (s.status === "ATIVO" || s.status === "TRIAL") && s.tipoLicenca === "ALUGUEL")
+  1907→      .reduce((s, v) => s + v.valorMensal, 0);
+  1908→    const vencendo = sistemas.filter(
+  1909→      (s) => s.status === "ATIVO" && diasRestantes(s.dataVencimento) <= 7 && diasRestantes(s.dataVencimento) > 0
+  1910→    ).length;
+  1911→    return { ativos, trials, expirados, receitaMensal, vencendo, total: sistemas.length };
+  1912→  }, [sistemas]);
+  1913→
+  1914→  const sistemasFiltrados = useMemo(() => {
+  1915→    let lista = sistemas;
+  1916→    if (filtroStatus !== "TODOS") lista = lista.filter((s) => s.status === filtroStatus);
+  1917→    if (filtroPlano !== "TODOS") lista = lista.filter((s) => s.plano === filtroPlano);
+  1918→    if (busca.trim()) {
+  1919→      const termo = busca.toLowerCase();
+  1920→      lista = lista.filter(
+  1921→        (s) =>
+  1922→          s.empresa.toLowerCase().includes(termo) ||
+  1923→          s.responsavel.toLowerCase().includes(termo) ||
+  1924→          s.cidade.toLowerCase().includes(termo) ||
+  1925→          s.telefone.includes(termo) ||
+  1926→          s.email.toLowerCase().includes(termo)
+  1927→      );
+  1928→    }
+  1929→    return lista;
+  1930→  }, [sistemas, filtroStatus, filtroPlano, busca]);
+  1931→
+  1932→  return (
+  1933→    <div className="space-y-6">
+  1934→            {/* Cards de estatísticas - Sistemas */}
+  1935→            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+  1936→              <Card className="border-0 shadow-sm">
+  1937→                <CardContent className="p-3.5">
+  1938→                  <div className="flex items-center gap-1.5 mb-1">
+  1939→                    <Monitor className="w-3.5 h-3.5 text-gray-400" />
+  1940→                    <span className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">Total</span>
+  1941→                  </div>
+  1942→                  <p className="text-2xl font-black text-gray-900">{stats.total}</p>
+  1943→                </CardContent>
+  1944→              </Card>
+  1945→              <Card className="border-0 shadow-sm">
+  1946→                <CardContent className="p-3.5">
+  1947→                  <div className="flex items-center gap-1.5 mb-1">
+  1948→                    <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
+  1949→                    <span className="text-[10px] text-emerald-600 font-medium uppercase tracking-wider">Ativos</span>
+  1950→                  </div>
+  1951→                  <p className="text-2xl font-black text-emerald-600">{stats.ativos}</p>
+  1952→                </CardContent>
+  1953→              </Card>
+  1954→              <Card className="border-0 shadow-sm">
+  1955→                <CardContent className="p-3.5">
+  1956→                  <div className="flex items-center gap-1.5 mb-1">
+  1957→                    <Monitor className="w-3.5 h-3.5 text-blue-500" />
+  1958→                    <span className="text-[10px] text-blue-600 font-medium uppercase tracking-wider">Trial</span>
+  1959→                  </div>
+  1960→                  <p className="text-2xl font-black text-blue-600">{stats.trials}</p>
+  1961→                </CardContent>
+  1962→              </Card>
+  1963→              <Card className="border-0 shadow-sm">
+  1964→                <CardContent className="p-3.5">
+  1965→                  <div className="flex items-center gap-1.5 mb-1">
+  1966→                    <AlertTriangle className="w-3.5 h-3.5 text-red-500" />
+  1967→                    <span className="text-[10px] text-red-600 font-medium uppercase tracking-wider">Expirados</span>
+  1968→                  </div>
+  1969→                  <p className="text-2xl font-black text-red-600">{stats.expirados}</p>
+  1970→                </CardContent>
+  1971→              </Card>
+  1972→              <Card className="border-0 shadow-sm">
+  1973→                <CardContent className="p-3.5">
+  1974→                  <div className="flex items-center gap-1.5 mb-1">
+  1975→                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+  1976→                    <span className="text-[10px] text-amber-600 font-medium uppercase tracking-wider">Vencendo</span>
+  1977→                  </div>
+  1978→                  <p className="text-2xl font-black text-amber-600">{stats.vencendo}</p>
+  1979→                </CardContent>
+  1980→              </Card>
+  1981→              <Card className="border-0 shadow-sm">
+  1982→                <CardContent className="p-3.5">
+  1983→                  <div className="flex items-center gap-1.5 mb-1">
+  1984→                    <DollarSign className="w-3.5 h-3.5 text-emerald-500" />
+  1985→                    <span className="text-[10px] text-emerald-600 font-medium uppercase tracking-wider">Receita/mes</span>
+  1986→                  </div>
+  1987→                  <p className="text-lg font-black text-emerald-600">{formatarMoeda(stats.receitaMensal)}</p>
+  1988→                </CardContent>
+  1989→              </Card>
+  1990→            </div>
+  1991→
+  1992→            {/* Barra de ações */}
+  1993→            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+  1994→              <div className="relative flex-1">
+  1995→                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+  1996→                <Input
+  1997→                  placeholder="Buscar por empresa, responsavel, cidade, telefone..."
+  1998→                  value={busca}
+  1999→                  onChange={(e) => setBusca(e.target.value)}
+  2000→                  className="pl-10 h-9 text-sm bg-white border-gray-200"
+
+[showing lines 1-2000 of 2985; use offset=2001 with limit to continue reading]

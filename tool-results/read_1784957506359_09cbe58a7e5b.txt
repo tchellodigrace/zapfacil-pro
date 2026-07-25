@@ -1,0 +1,706 @@
+  2280→}
+  2281→
+  2282→// =============================================
+  2283→// PAINEL ADMIN PRINCIPAL COM ABAS
+  2284→// =============================================
+  2285→type AbaAdmin = "sistemas" | "cobrancas" | "recuperacoes" | "zapbot";
+  2286→
+  2287→function PainelAdminConteudo() {
+  2288→  const { theme, setTheme } = useTheme();
+  2289→  const { sistemas, cobrancas, pedidosRecuperacao, adminCredenciais, dadosGestor, adicionarSistema, editarSistema, removerSistema, getCobrancasBySistema, resolverPedidoRecuperacao, limparPedidosResolvidos, recarregarDados } =
+  2290→    useAdminStore();
+  2291→  const [abaAtiva, setAbaAtiva] = useState<AbaAdmin>("sistemas");
+  2292→  const [dialogForm, setDialogForm] = useState<SistemaCliente | null>(null);
+  2293→  const [dialogNovo, setDialogNovo] = useState(false);
+  2294→  const [dialogDetalhe, setDialogDetalhe] = useState<SistemaCliente | null>(null);
+  2295→  const [confirmaRemover, setConfirmaRemover] = useState<string | null>(null);
+  2296→  const [dialogTrocarSenha, setDialogTrocarSenha] = useState(false);
+  2297→  const [dialogEmailRecuperacao, setDialogEmailRecuperacao] = useState(false);
+  2298→  const [mostrarCredenciaisAdmin, setMostrarCredenciaisAdmin] = useState(false);
+  2299→
+  2300→  // Recarregar dados do localStorage ao montar (para pegar cadastros de clientes)
+  2301→  useEffect(() => {
+  2302→    recarregarDados();
+  2303→  }, [recarregarDados]);
+  2304→
+  2305→  // Tambem recarregar quando a janela ganha foco (usuario voltou do painel cliente)
+  2306→  useEffect(() => {
+  2307→    const handleFocus = () => recarregarDados();
+  2308→    window.addEventListener("focus", handleFocus);
+  2309→    return () => window.removeEventListener("focus", handleFocus);
+  2310→  }, [recarregarDados]);
+  2311→
+  2312→const handleSalvarNovo = useCallback(
+  2313→    (dados: Omit<SistemaCliente, "id" | "criadoEm">) => {
+  2314→      adicionarSistema(dados);
+  2315→      setDialogNovo(false);
+  2316→      toast.success("Sistema cadastrado!");
+  2317→    },
+  2318→    [adicionarSistema]
+  2319→  );
+  2320→
+  2321→  const handleSalvarEdicao = useCallback(
+  2322→    (dados: Omit<SistemaCliente, "id" | "criadoEm">) => {
+  2323→      if (!dialogForm) return;
+  2324→      editarSistema(dialogForm.id, dados);
+  2325→      setDialogForm(null);
+  2326→      toast.success("Sistema atualizado!");
+  2327→    },
+  2328→    [dialogForm, editarSistema]
+  2329→  );
+  2330→
+  2331→  const handleRemover = useCallback(
+  2332→    (id: string) => {
+  2333→      removerSistema(id);
+  2334→      setConfirmaRemover(null);
+  2335→      toast.success("Sistema removido.");
+  2336→    },
+  2337→    [removerSistema]
+  2338→  );
+  2339→
+  2340→  const handleWhatsApp = (telefone: string, sistema?: SistemaCliente) => {
+  2341→    const telLimpo = telefone.replace(/\D/g, "");
+  2342→    if (telLimpo.length < 10) {
+  2343→      toast.error("Numero de telefone invalido.");
+  2344→      return;
+  2345→    }
+  2346→    const numero = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
+  2347→
+  2348→    let msg = "Ola! Aqui e o suporte do ZapFacil Pro.";
+  2349→    if (sistema) {
+  2350→      const nomeCliente = sistema.dadosRegistro?.usuario || sistema.responsavel || "Cliente";
+  2351→      const nomeEmpresa = sistema.dadosRegistro?.nomeEmpresa || sistema.empresa || "sua empresa";
+  2352→      const emailLogin = sistema.dadosRegistro?.email || sistema.email || "";
+  2353→      msg = `Ola ${nomeCliente}! Aqui e o suporte do ZapFacil Pro.\n\nEstamos entrando em contato sobre o sistema da *${nomeEmpresa}*.`;
+  2354→      if (emailLogin) {
+  2355→        msg += `\n\n*Link de acesso:*\nhttps://j1ewd51wcs60-d.space-z.ai/\n\nSeu e-mail de login: *${emailLogin}*`;
+  2356→      }
+  2357→      msg += `\n\nQualquer duvida, estou a disposicao!`;
+  2358→    }
+  2359→
+  2360→    const msgEncoded = encodeURIComponent(msg);
+  2361→    window.open(`https://wa.me/${numero}?text=${msgEncoded}`, "_blank");
+  2362→    toast.success("WhatsApp aberto!");
+  2363→  };
+  2364→
+  2365→  const handleLogout = () => {
+  2366→    sessionStorage.removeItem("zapfacil_admin_session");
+  2367→    window.location.reload();
+  2368→  };
+  2369→
+  2370→  const getStatusInfo = (status: StatusSistema) =>
+  2371→    STATUS_SISTEMA.find((s) => s.valor === status) || STATUS_SISTEMA[3];
+  2372→  const getPlanoInfo = (plano: PlanoSistema) =>
+  2373→    PLANOS.find((p) => p.valor === plano) || PLANOS[0];
+  2374→  const getTipoLicencaInfo = (tipo: TipoLicenca) =>
+  2375→    TIPOS_LICENCA.find((t) => t.valor === tipo) || TIPOS_LICENCA[0];
+  2376→
+  2377→  // Cobranças pendentes/atrasadas para badge
+  2378→  const cobrancasEmAberto = useMemo(
+  2379→    () => cobrancas.filter((c) => c.status === "PENDENTE" || c.status === "ATRASADO").length,
+  2380→    [cobrancas]
+  2381→  );
+  2382→
+  2383→  // Pedidos de recuperacao pendentes
+  2384→  const pedidosPendentes = useMemo(
+  2385→    () => pedidosRecuperacao.filter((p) => p.status === "PENDENTE").length,
+  2386→    [pedidosRecuperacao]
+  2387→  );
+  2388→
+  2389→  return (
+  2390→    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-950">
+  2391→      {/* Header */}
+  2392→      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50 shadow-sm">
+  2393→        <div className="max-w-7xl mx-auto flex justify-between items-center px-4 py-2">
+  2394→          <div className="flex items-center">
+  2395→            <img
+  2396→              src="/logo-admin.png"
+  2397→              alt="Logo Admin"
+  2398→              className="h-11 w-auto object-contain"
+  2399→            />
+  2400→          </div>
+  2401→          <div className="flex items-center gap-2">
+  2402→            {/* Dados do admin logado - estilo cliente */}
+  2403→            <button
+  2404→              type="button"
+  2405→              onClick={() => setMostrarCredenciaisAdmin(!mostrarCredenciaisAdmin)}
+  2406→              className="flex items-center gap-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg px-3 py-1.5 transition-colors"
+  2407→            >
+  2408→              <div className="w-7 h-7 rounded-full bg-gray-900 flex items-center justify-center text-white text-xs font-bold">
+  2409→                {(dadosGestor?.nome || adminCredenciais?.usuario || "A").charAt(0).toUpperCase()}
+  2410→              </div>
+  2411→              <div className="text-left hidden md:block">
+  2412→                <p className="text-xs font-semibold text-gray-800 leading-tight">
+  2413→                  {dadosGestor?.nome || adminCredenciais?.usuario || "Admin"}
+  2414→                </p>
+  2415→                <p className="text-[10px] text-gray-400 leading-tight flex items-center gap-1">
+  2416→                  {mostrarCredenciaisAdmin ? (
+  2417→                    <span className="font-mono text-gray-500">
+  2418→                      {adminCredenciais?.usuario} / {adminCredenciais?.senha}
+  2419→                    </span>
+  2420→                  ) : (
+  2421→                    <><Mail className="h-2.5 w-2.5 shrink-0" />{dadosGestor?.email || adminCredenciais?.usuario}</>
+  2422→                  )}
+  2423→                </p>
+  2424→              </div>
+  2425→            </button>
+  2426→            <TooltipProvider>
+  2427→              <Tooltip>
+  2428→                <TooltipTrigger asChild>
+  2429→                  <Button
+  2430→                    variant="ghost"
+  2431→                    size="icon"
+  2432→                    className="h-8 w-8 text-gray-600 hover:bg-gray-100"
+  2433→                    onClick={() => setDialogTrocarSenha(true)}
+  2434→                  >
+  2435→                    <KeyRound className="h-4 w-4" />
+  2436→                  </Button>
+  2437→                </TooltipTrigger>
+  2438→                <TooltipContent>Alterar Senha</TooltipContent>
+  2439→              </Tooltip>
+  2440→            </TooltipProvider>
+  2441→            <TooltipProvider>
+  2442→              <Tooltip>
+  2443→                <TooltipTrigger asChild>
+  2444→                  <Button
+  2445→                    variant="ghost"
+  2446→                    size="icon"
+  2447→                    className="h-8 w-8 text-blue-500 hover:bg-blue-50"
+  2448→                    onClick={() => setDialogEmailRecuperacao(true)}
+  2449→                  >
+  2450→                    <Mail className="h-4 w-4" />
+  2451→                  </Button>
+  2452→                </TooltipTrigger>
+  2453→                <TooltipContent>E-mail de Recuperacao</TooltipContent>
+  2454→              </Tooltip>
+  2455→            </TooltipProvider>
+  2456→            <TooltipProvider>
+  2457→              <Tooltip>
+  2458→                <TooltipTrigger asChild>
+  2459→                  <Button
+  2460→                    variant="outline"
+  2461→                    size="icon"
+  2462→                    className="h-8 w-8 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+  2463→                    onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+  2464→                  >
+  2465→                    <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+  2466→                    <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+  2467→                  </Button>
+  2468→                </TooltipTrigger>
+  2469→                <TooltipContent>{theme === "dark" ? "Modo Claro" : "Modo Escuro"}</TooltipContent>
+  2470→              </Tooltip>
+  2471→            </TooltipProvider>
+  2472→            <TooltipProvider>
+  2473→              <Tooltip>
+  2474→                <TooltipTrigger asChild>
+  2475→                  <Button
+  2476→                    variant="ghost"
+  2477→                    size="icon"
+  2478→                    className="h-8 w-8 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
+  2479→                    onClick={handleLogout}
+  2480→                  >
+  2481→                    <LogOut className="h-4 w-4" />
+  2482→                  </Button>
+  2483→                </TooltipTrigger>
+  2484→                <TooltipContent>Sair</TooltipContent>
+  2485→              </Tooltip>
+  2486→            </TooltipProvider>
+  2487→          </div>
+  2488→        </div>
+  2489→      </header>
+  2490→
+  2491→      <main className="flex-1 max-w-7xl mx-auto w-full p-4 md:p-6 space-y-6">
+  2492→        {/* Abas de navegação */}
+  2493→        <div className="grid grid-cols-2 sm:grid-cols-4 bg-white dark:bg-gray-900 rounded-xl p-1 border border-gray-200 dark:border-gray-700 shadow-sm">
+  2494→          <button
+  2495→            onClick={() => setAbaAtiva("sistemas")}
+  2496→            className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+  2497→              abaAtiva === "sistemas"
+  2498→                ? "bg-emerald-600 text-white shadow-sm"
+  2499→                : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+  2500→            }`}
+  2501→          >
+  2502→            <Monitor className="h-4 w-4 shrink-0" />
+  2503→            <span className="truncate text-xs sm:text-sm">Sistemas</span>
+  2504→            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold shrink-0 ${
+  2505→              abaAtiva === "sistemas"
+  2506→                ? "bg-white/20 text-white"
+  2507→                : "bg-gray-100 text-gray-500"
+  2508→            }`}>
+  2509→              {sistemas.length}
+  2510→            </span>
+  2511→          </button>
+  2512→          <button
+  2513→            onClick={() => setAbaAtiva("cobrancas")}
+  2514→            className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+  2515→              abaAtiva === "cobrancas"
+  2516→                ? "bg-emerald-600 text-white shadow-sm"
+  2517→                : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+  2518→            }`}
+  2519→          >
+  2520→            <Receipt className="h-4 w-4 shrink-0" />
+  2521→            <span className="truncate text-xs sm:text-sm">Cobrancas</span>
+  2522→            {cobrancasEmAberto > 0 && (
+  2523→              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold shrink-0 ${
+  2524→                abaAtiva === "cobrancas"
+  2525→                  ? "bg-white/20 text-white"
+  2526→                  : "bg-red-100 text-red-600"
+  2527→              }`}>
+  2528→                {cobrancasEmAberto}
+  2529→              </span>
+  2530→            )}
+  2531→          </button>
+  2532→          <button
+  2533→            onClick={() => setAbaAtiva("recuperacoes")}
+  2534→            className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+  2535→              abaAtiva === "recuperacoes"
+  2536→                ? "bg-amber-500 text-white shadow-sm"
+  2537→                : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+  2538→            }`}
+  2539→          >
+  2540→            <KeyRound className="h-4 w-4 shrink-0" />
+  2541→            <span className="truncate text-xs sm:text-sm">Recuperacoes</span>
+  2542→            {pedidosPendentes > 0 && (
+  2543→              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold shrink-0 ${
+  2544→                abaAtiva === "recuperacoes"
+  2545→                  ? "bg-white/20 text-white"
+  2546→                  : "bg-amber-100 text-amber-600"
+  2547→              }`}>
+  2548→                {pedidosPendentes}
+  2549→              </span>
+  2550→            )}
+  2551→          </button>
+  2552→          <button
+  2553→            onClick={() => setAbaAtiva("zapbot")}
+  2554→            className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+  2555→              abaAtiva === "zapbot"
+  2556→                ? "bg-purple-600 text-white shadow-sm"
+  2557→                : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+  2558→            }`}
+  2559→          >
+  2560→            <Bot className="h-4 w-4 shrink-0" />
+  2561→            <span className="truncate text-xs sm:text-sm">ZapBot</span>
+  2562→          </button>
+  2563→        </div>
+  2564→
+  2565→        {/* Conteúdo da aba ativa */}
+  2566→        {abaAtiva === "cobrancas" ? (
+  2567→          <PainelCobranças />
+  2568→        ) : abaAtiva === "recuperacoes" ? (
+  2569→          <SecaoRecuperacoes />
+  2570→        ) : abaAtiva === "zapbot" ? (
+  2571→          <PainelZapBot />
+  2572→        ) : (
+  2573→          <SecaoSistemas
+  2574→            onNovo={() => setDialogNovo(true)}
+  2575→            onVerDetalhe={setDialogDetalhe}
+  2576→            onEditar={setDialogForm}
+  2577→            onRemover={setConfirmaRemover}
+  2578→            onMudarAba={setAbaAtiva}
+  2579→            onWhatsApp={handleWhatsApp}
+  2580→          />
+  2581→        )}
+  2582→      </main>
+  2583→
+  2584→      {/* Dialog Novo Sistema */}
+  2585→      <Dialog open={dialogNovo} onOpenChange={() => setDialogNovo(false)}>
+  2586→        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+  2587→          <DialogHeader>
+  2588→            <DialogTitle className="flex items-center gap-2 text-base">
+  2589→              <Plus className="h-5 w-5 text-emerald-600" />
+  2590→              Cadastrar Novo Sistema
+  2591→            </DialogTitle>
+  2592→          </DialogHeader>
+  2593→          <FormularioSistema
+  2594→            onSalvar={handleSalvarNovo}
+  2595→            onCancelar={() => setDialogNovo(false)}
+  2596→          />
+  2597→        </DialogContent>
+  2598→      </Dialog>
+  2599→
+  2600→      {/* Dialog Editar Sistema */}
+  2601→      <Dialog open={!!dialogForm} onOpenChange={() => setDialogForm(null)}>
+  2602→        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+  2603→          <DialogHeader>
+  2604→            <DialogTitle className="flex items-center gap-2 text-base">
+  2605→              <Pencil className="h-5 w-5 text-blue-600" />
+  2606→              Editar Sistema
+  2607→            </DialogTitle>
+  2608→          </DialogHeader>
+  2609→          {dialogForm && (
+  2610→            <FormularioSistema
+  2611→              sistema={dialogForm}
+  2612→              onSalvar={handleSalvarEdicao}
+  2613→              onCancelar={() => setDialogForm(null)}
+  2614→            />
+  2615→          )}
+  2616→        </DialogContent>
+  2617→      </Dialog>
+  2618→
+  2619→      {/* Dialog Detalhes */}
+  2620→      <Dialog open={!!dialogDetalhe} onOpenChange={() => setDialogDetalhe(null)}>
+  2621→        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+  2622→          <DialogHeader>
+  2623→            <DialogTitle className="flex items-center gap-2 text-base">
+  2624→              <Eye className="h-5 w-5 text-emerald-600" />
+  2625→              Detalhes do Sistema
+  2626→            </DialogTitle>
+  2627→          </DialogHeader>
+  2628→          {dialogDetalhe && (
+  2629→            <div className="space-y-4">
+  2630→              <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+  2631→                <div className="flex items-start justify-between">
+  2632→                  <div>
+  2633→                    <p className="font-bold text-gray-900">{dialogDetalhe.empresa}</p>
+  2634→                    <p className="text-sm text-gray-500">{dialogDetalhe.responsavel}</p>
+  2635→                  </div>
+  2636→                  <div className="flex gap-1.5 flex-wrap justify-end">
+  2637→                    <Badge className={`text-[10px] font-semibold ${getStatusInfo(dialogDetalhe.status).cor}`}>
+  2638→                      {getStatusInfo(dialogDetalhe.status).label}
+  2639→                    </Badge>
+  2640→                    <Badge className={`text-[10px] font-semibold ${getPlanoInfo(dialogDetalhe.plano).cor}`}>
+  2641→                      {getPlanoInfo(dialogDetalhe.plano).label}
+  2642→                    </Badge>
+  2643→                    <Badge className={`text-[10px] font-semibold ${getTipoLicencaInfo(dialogDetalhe.tipoLicenca).cor}`}>
+  2644→                      {getTipoLicencaInfo(dialogDetalhe.tipoLicenca).label}
+  2645→                    </Badge>
+  2646→                  </div>
+  2647→                </div>
+  2648→                <Separator />
+  2649→                <div className="grid grid-cols-2 gap-3 text-sm">
+  2650→                  <div>
+  2651→                    <p className="text-[10px] text-gray-400 uppercase font-medium">Telefone</p>
+  2652→                    <p className="text-gray-700">{dialogDetalhe.telefone || "-"}</p>
+  2653→                  </div>
+  2654→                  <div>
+  2655→                    <p className="text-[10px] text-gray-400 uppercase font-medium">E-mail</p>
+  2656→                    <p className="text-gray-700">{dialogDetalhe.email || "-"}</p>
+  2657→                  </div>
+  2658→                  <div>
+  2659→                    <p className="text-[10px] text-gray-400 uppercase font-medium">Cidade</p>
+  2660→                    <p className="text-gray-700">{dialogDetalhe.cidade || "-"}</p>
+  2661→                  </div>
+  2662→                  <div>
+  2663→                    <p className="text-[10px] text-gray-400 uppercase font-medium">Tipo de Licenca</p>
+  2664→                    <p className="text-gray-700">
+  2665→                      {getTipoLicencaInfo(dialogDetalhe.tipoLicenca).label}
+  2666→                      <span className="text-[10px] text-gray-400 block">
+  2667→                        {getTipoLicencaInfo(dialogDetalhe.tipoLicenca).descricao}
+  2668→                      </span>
+  2669→                    </p>
+  2670→                  </div>
+  2671→                  {dialogDetalhe.tipoLicenca === "ALUGUEL" ? (
+  2672→                    <>
+  2673→                      <div>
+  2674→                        <p className="text-[10px] text-gray-400 uppercase font-medium">Valor Mensal</p>
+  2675→                        <p className="text-emerald-600 font-bold">{formatarMoeda(dialogDetalhe.valorMensal)}</p>
+  2676→                      </div>
+  2677→                      <div>
+  2678→                        <p className="text-[10px] text-gray-400 uppercase font-medium">Vencimento</p>
+  2679→                        <p className={dialogDetalhe.status === "ATIVO" && diasRestantes(dialogDetalhe.dataVencimento) <= 7 ? "text-amber-600 font-bold" : "text-gray-700"}>
+  2680→                          {formatarData(dialogDetalhe.dataVencimento)}
+  2681→                          {dialogDetalhe.status === "ATIVO" && (
+  2682→                            <span className="block text-[11px]">
+  2683→                              {diasRestantes(dialogDetalhe.dataVencimento) > 0
+  2684→                                ? `${diasRestantes(dialogDetalhe.dataVencimento)} dias restantes`
+  2685→                                : "Vencido!"}
+  2686→                            </span>
+  2687→                          )}
+  2688→                        </p>
+  2689→                      </div>
+  2690→                    </>
+  2691→                  ) : (
+  2692→                    <div className="col-span-2">
+  2693→                      <p className="text-[10px] text-gray-400 uppercase font-medium">Valor Aquisicao</p>
+  2694→                      <p className="text-emerald-600 font-bold text-lg">{formatarMoeda(dialogDetalhe.valorAquisicao)}</p>
+  2695→                      <p className="text-[10px] text-gray-400">Pagamento unico - licenca definitiva</p>
+  2696→                    </div>
+  2697→                  )}
+  2698→                  <div>
+  2699→                    <p className="text-[10px] text-gray-400 uppercase font-medium">Instalacao</p>
+  2700→                    <p className="text-gray-700">{formatarData(dialogDetalhe.dataInstalacao)}</p>
+  2701→                  </div>
+  2702→                  {dialogDetalhe.taxaInstalacao > 0 && (
+  2703→                    <div>
+  2704→                      <p className="text-[10px] text-gray-400 uppercase font-medium">Taxa Instalacao</p>
+  2705→                      <p className="text-gray-700">{formatarMoeda(dialogDetalhe.taxaInstalacao)}</p>
+  2706→                    </div>
+  2707→                  )}
+  2708→                </div>
+  2709→                {dialogDetalhe.observacoes && (
+  2710→                  <>
+  2711→                    <Separator />
+  2712→                    <div>
+  2713→                      <p className="text-[10px] text-gray-400 uppercase font-medium mb-1">Observacoes</p>
+  2714→                      <p className="text-sm text-gray-500">{dialogDetalhe.observacoes}</p>
+  2715→                    </div>
+  2716→                  </>
+  2717→                )}
+  2718→                {dialogDetalhe.dadosRegistro && (
+  2719→                  <>
+  2720→                    <Separator />
+  2721→                    <div>
+  2722→                      <p className="text-[10px] text-emerald-600 uppercase font-semibold mb-2 flex items-center gap-1">
+  2723→                        <Check className="h-3 w-3" />
+  2724→                        Dados do Cadastro do Cliente
+  2725→                      </p>
+  2726→                      <div className="grid grid-cols-2 gap-2 text-sm bg-emerald-50/50 rounded-lg p-3 border border-emerald-100">
+  2727→                        <div>
+  2728→                          <p className="text-[10px] text-gray-400">Usuario criado</p>
+  2729→                          <p className="text-gray-700 font-medium">{dialogDetalhe.dadosRegistro.usuario}</p>
+  2730→                        </div>
+  2731→                        <div>
+  2732→                          <p className="text-[10px] text-gray-400">Empresa cadastrada</p>
+  2733→                          <p className="text-gray-700 font-medium">{dialogDetalhe.dadosRegistro.nomeEmpresa}</p>
+  2734→                        </div>
+  2735→                        {dialogDetalhe.dadosRegistro.telefone && (
+  2736→                          <div>
+  2737→                            <p className="text-[10px] text-gray-400">Telefone</p>
+  2738→                            <p className="text-gray-700">{dialogDetalhe.dadosRegistro.telefone}</p>
+  2739→                          </div>
+  2740→                        )}
+  2741→                        {dialogDetalhe.dadosRegistro.email && (
+  2742→                          <div>
+  2743→                            <p className="text-[10px] text-gray-400">E-mail</p>
+  2744→                            <p className="text-gray-700">{dialogDetalhe.dadosRegistro.email}</p>
+  2745→                          </div>
+  2746→                        )}
+  2747→                        <div className="col-span-2">
+  2748→                          <p className="text-[10px] text-gray-400">Registrado em</p>
+  2749→                          <p className="text-gray-700 text-xs">
+  2750→                            {new Date(dialogDetalhe.dadosRegistro.registradoEm).toLocaleString("pt-BR")}
+  2751→                          </p>
+  2752→                        </div>
+  2753→                      </div>
+  2754→                    </div>
+  2755→                  </>
+  2756→                )}
+  2757→
+  2758→                {/* Credenciais de Acesso do Cliente */}
+  2759→                <div className="bg-gray-900 rounded-xl p-4 text-white">
+  2760→                  <p className="text-[10px] text-gray-400 uppercase font-semibold mb-3 flex items-center gap-1.5">
+  2761→                    <KeyRound className="h-3.5 w-3.5" />
+  2762→                    Credenciais de Acesso do Cliente
+  2763→                  </p>
+  2764→                  <div className="space-y-3">
+  2765→                    <div>
+  2766→                      <p className="text-[10px] text-gray-500 mb-1">E-mail de login (usuario)</p>
+  2767→                      <div className="bg-white/10 rounded-lg px-3 py-2.5 flex items-center justify-between gap-2">
+  2768→                        <p className="text-sm font-mono font-semibold text-white truncate">
+  2769→                          {dialogDetalhe.dadosRegistro?.email || dialogDetalhe.email || "-"}
+  2770→                        </p>
+  2771→                        <button
+  2772→                          type="button"
+  2773→                          onClick={() => {
+  2774→                            const emailCopiar = dialogDetalhe.dadosRegistro?.email || dialogDetalhe.email || "";
+  2775→                            navigator.clipboard.writeText(emailCopiar);
+  2776→                            toast.success("E-mail copiado!");
+  2777→                          }}
+  2778→                          className="shrink-0 text-gray-400 hover:text-white transition-colors"
+  2779→                        >
+  2780→                          <Copy className="h-4 w-4" />
+  2781→                        </button>
+  2782→                      </div>
+  2783→                    </div>
+  2784→                    <div>
+  2785→                      <p className="text-[10px] text-gray-500 mb-1">Senha</p>
+  2786→                      <div className="bg-white/10 rounded-lg px-3 py-2.5 flex items-center justify-between gap-2">
+  2787→                        <p className="text-sm font-mono font-semibold text-white">
+  2788→                          {dialogDetalhe.dadosRegistro?.senha || "Senha nao definida"}
+  2789→                        </p>
+  2790→                        {dialogDetalhe.dadosRegistro?.senha && (
+  2791→                          <button
+  2792→                            type="button"
+  2793→                            onClick={() => {
+  2794→                              navigator.clipboard.writeText(dialogDetalhe.dadosRegistro!.senha);
+  2795→                              toast.success("Senha copiada!");
+  2796→                            }}
+  2797→                            className="shrink-0 text-gray-400 hover:text-white transition-colors"
+  2798→                          >
+  2799→                            <Copy className="h-4 w-4" />
+  2800→                          </button>
+  2801→                        )}
+  2802→                      </div>
+  2803→                    </div>
+  2804→                    <div className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-2">
+  2805→                      <span className="text-[10px] text-gray-500">Link de acesso:</span>
+  2806→                      <span className="text-[11px] text-gray-300 font-mono truncate flex-1">https://j1ewd51wcs60-d.space-z.ai/</span>
+  2807→                    </div>
+  2808→                    {dialogDetalhe.dadosRegistro?.senha ? (
+  2809→                      <Button
+  2810→                        className="w-full h-9 bg-emerald-600 hover:bg-emerald-700 text-xs font-medium rounded-lg"
+  2811→                        onClick={() => {
+  2812→                          const emailLogin = dialogDetalhe.dadosRegistro?.email || dialogDetalhe.email || "";
+  2813→                          const senhaCliente = dialogDetalhe.dadosRegistro?.senha || "";
+  2814→                          const tel = dialogDetalhe.dadosRegistro?.telefone || dialogDetalhe.telefone || "";
+  2815→                          if (!tel) { toast.error("Sem telefone cadastrado."); return; }
+  2816→                          const telLimpo = tel.replace(/\D/g, "");
+  2817→                          const numero = telLimpo.startsWith("55") ? telLimpo : "55" + telLimpo;
+  2818→                          const nomeCliente = dialogDetalhe.dadosRegistro?.usuario || dialogDetalhe.responsavel;
+  2819→                          const msg = encodeURIComponent(
+  2820→                            "Ola " + nomeCliente + "! Aqui e o suporte do ZapFacil Pro.\n\n" +
+  2821→                            "Segue seus dados de acesso ao sistema:\n\n" +
+  2822→                            "Link: https://j1ewd51wcs60-d.space-z.ai/\n" +
+  2823→                            "Login (e-mail): " + emailLogin + "\n" +
+  2824→                            "Senha: " + senhaCliente + "\n\n" +
+  2825→                            "Salve esses dados! Qualquer duvida, estou a disposicao."
+  2826→                          );
+  2827→                          window.open("https://wa.me/" + numero + "?text=" + msg, "_blank");
+  2828→                        }}
+  2829→                      >
+  2830→                        <MessageCircle className="h-3.5 w-3.5 mr-1.5" />
+  2831→                        Enviar credenciais por WhatsApp
+  2832→                      </Button>
+  2833→                    ) : dialogDetalhe.dadosRegistro ? (
+  2834→                      <p className="text-[10px] text-amber-600 bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-center leading-relaxed">
+  2835→                        A senha deste cliente nao foi definida no cadastro.
+  2836→                        Envie o link de acesso via WhatsApp ou oriente o cliente a usar "Esqueceu a senha?" na tela de login.
+  2837→                      </p>
+  2838→                    ) : (
+  2839→                      <p className="text-[10px] text-gray-400 bg-white/5 rounded-lg p-2.5 text-center leading-relaxed">
+  2840→                        Cliente cadastrado sem credenciais de acesso. Ele devera se registrar pelo link.
+  2841→                      </p>
+  2842→                    )}
+  2843→                  </div>
+  2844→                </div>
+  2845→              </div>
+  2846→              <div className="flex gap-2">
+  2847→                {(dialogDetalhe.telefone || dialogDetalhe.dadosRegistro?.telefone) && (
+  2848→                  <Button
+  2849→                    variant="outline"
+  2850→                    className="flex-1 bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-xs"
+  2851→                    onClick={() => handleWhatsApp(dialogDetalhe.telefone || dialogDetalhe.dadosRegistro?.telefone || "", dialogDetalhe)}
+  2852→                  >
+  2853→                    <MessageCircle className="h-3.5 w-3.5 mr-1.5" />
+  2854→                    WhatsApp
+  2855→                  </Button>
+  2856→                )}
+  2857→                <Button
+  2858→                  variant="outline"
+  2859→                  className="flex-1 border-gray-200 text-gray-600 hover:bg-gray-50 text-xs"
+  2860→                  onClick={() => {
+  2861→                    setDialogDetalhe(null);
+  2862→                    setDialogForm(dialogDetalhe);
+  2863→                  }}
+  2864→                >
+  2865→                  <Pencil className="h-3.5 w-3.5 mr-1.5" />
+  2866→                  Editar
+  2867→                </Button>
+  2868→              </div>
+  2869→            </div>
+  2870→          )}
+  2871→        </DialogContent>
+  2872→      </Dialog>
+  2873→
+  2874→      {/* Dialog Confirmação de Remoção */}
+  2875→      <Dialog open={!!confirmaRemover} onOpenChange={() => setConfirmaRemover(null)}>
+  2876→        <DialogContent className="max-w-sm">
+  2877→          <DialogHeader>
+  2878→            <DialogTitle className="text-base">Confirmar Remocao</DialogTitle>
+  2879→          </DialogHeader>
+  2880→          <p className="text-sm text-gray-500">
+  2881→            Tem certeza que deseja remover este sistema e todas as suas cobrancas? Esta acao nao pode ser desfeita.
+  2882→          </p>
+  2883→          <div className="flex gap-2 justify-end pt-2">
+  2884→            <Button
+  2885→              variant="ghost"
+  2886→              size="sm"
+  2887→              className="text-xs"
+  2888→              onClick={() => setConfirmaRemover(null)}
+  2889→            >
+  2890→              Cancelar
+  2891→            </Button>
+  2892→            <Button
+  2893→              size="sm"
+  2894→              className="text-xs bg-red-600 hover:bg-red-700"
+  2895→              onClick={() => confirmaRemover && handleRemover(confirmaRemover)}
+  2896→            >
+  2897→              <Trash2 className="h-3 w-3 mr-1" />
+  2898→              Remover
+  2899→            </Button>
+  2900→          </div>
+  2901→        </DialogContent>
+  2902→      </Dialog>
+  2903→
+  2904→      {/* Dialog E-mail de Recuperacao */}
+  2905→      <Dialog open={dialogEmailRecuperacao} onOpenChange={setDialogEmailRecuperacao}>
+  2906→        <DialogContent className="max-w-sm">
+  2907→          <DialogHeader>
+  2908→            <DialogTitle className="flex items-center gap-2 text-base">
+  2909→              <Mail className="h-5 w-5 text-blue-500" />
+  2910→              E-mail de Recuperacao
+  2911→            </DialogTitle>
+  2912→          </DialogHeader>
+  2913→          <div className="space-y-4">
+  2914→            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-2">
+  2915→              <div className="flex items-start gap-2">
+  2916→                <ShieldCheck className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+  2917→                <div>
+  2918→                  <p className="text-sm font-medium text-blue-800">E-mail de recuperacao de senha</p>
+  2919→                  <p className="text-xs text-blue-600 mt-0.5">
+  2920→                    Este e-mail sera usado para verificar a identidade do administrador caso ele precise redefinir a senha na tela de login.
+  2921→                  </p>
+  2922→                </div>
+  2923→              </div>
+  2924→            </div>
+  2925→            <DialogEmailRecuperacaoForm />
+  2926→          </div>
+  2927→        </DialogContent>
+  2928→      </Dialog>
+  2929→
+  2930→      {/* Dialog Trocar Senha */}
+  2931→      <DialogTrocarSenha
+  2932→        open={dialogTrocarSenha}
+  2933→        onOpenChange={setDialogTrocarSenha}
+  2934→      />
+  2935→    </div>
+  2936→  );
+  2937→}
+  2938→
+  2939→// =============================================
+  2940→// EXPORT PRINCIPAL
+  2941→// =============================================
+  2942→type EtapaAdmin = "loading" | "primeiro_acesso" | "login" | "autenticado";
+  2943→
+  2944→export function PainelAdmin() {
+  2945→  const [etapa, setEtapa] = useState<EtapaAdmin>("loading");
+  2946→
+  2947→  useEffect(() => {
+  2948→    const store = useAdminStore.getState();
+  2949→    // Garante credenciais padrao se nao existir nada
+  2950→    if (!store.adminCredenciais) {
+  2951→      store.configurarAdmin(CREDENCIAIS_PADRAO.usuario, CREDENCIAIS_PADRAO.senha);
+  2952→    }
+  2953→
+  2954→    // Verifica se ja esta autenticado nesta sessao
+  2955→    const session = sessionStorage.getItem("zapfacil_admin_session");
+  2956→    if (session === "autenticado") {
+  2957→      setEtapa("autenticado");
+  2958→      return;
+  2959→    }
+  2960→
+  2961→    // Sempre mostra login. Primeiro acesso fica acessivel via link.
+  2962→    setEtapa("login");
+  2963→  }, []);
+  2964→
+  2965→  if (etapa === "loading") {
+  2966→    return (
+  2967→      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+  2968→        <div className="animate-pulse flex flex-col items-center gap-3">
+  2969→          <div className="w-14 h-14 rounded-2xl bg-emerald-100" />
+  2970→          <div className="h-4 w-28 bg-gray-200 rounded" />
+  2971→        </div>
+  2972→      </div>
+  2973→    );
+  2974→  }
+  2975→
+  2976→  if (etapa === "primeiro_acesso") {
+  2977→    return <TelaPrimeiroAcesso onConcluido={() => setEtapa("autenticado")} />;
+  2978→  }
+  2979→
+  2980→  if (etapa === "login") {
+  2981→    return <TelaLoginAdmin onAutenticado={() => setEtapa("autenticado")} onPrimeiroAcesso={() => setEtapa("primeiro_acesso")} />;
+  2982→  }
+  2983→
+  2984→  return <PainelAdminConteudo />;
+  2985→}
