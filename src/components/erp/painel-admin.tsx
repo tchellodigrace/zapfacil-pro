@@ -47,6 +47,8 @@ import {
   TrendingUp,
   ShieldCheck,
   LogOut,
+  Send,
+  Zap,
   Receipt,
   Lock,
   EyeOff,
@@ -963,6 +965,15 @@ function FormularioSistema({
   const [zapbotAtivo, setZapbotAtivo] = useState(
     sistema?.zapbotAtivo ?? false
   );
+  const [disparoAtivo, setDisparoAtivo] = useState(
+    sistema?.disparoAtivo ?? false
+  );
+  const [funilAtivo, setFunilAtivo] = useState(
+    sistema?.funilAtivo ?? false
+  );
+  const [fluxosAtivo, setFluxosAtivo] = useState(
+    sistema?.fluxosAtivo ?? false
+  );
 
   // Senha de acesso do cliente (somente para novo cadastro)
   const ehNovoCadastro = !sistema;
@@ -1042,8 +1053,21 @@ function FormularioSistema({
       taxaInstalacao: parseFloat(taxaInstalacao) || 0,
       observacoes: observacoes.trim(),
       zapbotAtivo,
+      disparoAtivo,
+      funilAtivo,
+      fluxosAtivo,
       dadosRegistro: dadosRegistroFinal,
     });
+
+    // Salvar flags no localStorage para o painel do cliente ler
+    try {
+      localStorage.setItem("zapfacil_zapbot_habilitado", String(zapbotAtivo));
+      localStorage.setItem("zapfacil_disparo_habilitado", String(disparoAtivo));
+      localStorage.setItem("zapfacil_funil_habilitado", String(funilAtivo));
+      localStorage.setItem("zapfacil_fluxos_habilitado", String(fluxosAtivo));
+    } catch (e) {
+      console.error("Erro ao salvar flags:", e);
+    }
   };
 
   return (
@@ -1257,20 +1281,75 @@ function FormularioSistema({
             )}
           </div>
         )}
-        {/* ZapBot Ativo */}
-        <div className="sm:col-span-2 flex items-center justify-between border border-dashed border-emerald-300 dark:border-emerald-700 rounded-lg p-3 bg-emerald-50/50 dark:bg-emerald-950/20">
-          <div className="flex items-center gap-2">
-            <Bot className="h-4 w-4 text-emerald-600" />
-            <div>
-              <Label className="text-xs font-medium text-emerald-800 dark:text-emerald-300">ZapBot WhatsApp</Label>
-              <p className="text-[10px] text-gray-500 dark:text-gray-400">Chatbot automatico no painel do cliente</p>
+        {/* Features Premium */}
+        <div className="sm:col-span-2 space-y-2">
+          <div className="flex items-center gap-2 mb-1">
+            <ShieldCheck className="h-4 w-4 text-purple-600" />
+            <Label className="text-xs font-semibold text-purple-800 dark:text-purple-300">Recursos Premium</Label>
+          </div>
+          {/* ZapBot */}
+          <div className="flex items-center justify-between border border-dashed border-emerald-300 dark:border-emerald-700 rounded-lg p-2.5 bg-emerald-50/50 dark:bg-emerald-950/20">
+            <div className="flex items-center gap-2">
+              <Bot className="h-4 w-4 text-emerald-600" />
+              <div>
+                <Label className="text-xs font-medium text-emerald-800 dark:text-emerald-300">ZapBot WhatsApp</Label>
+                <p className="text-[10px] text-gray-500 dark:text-gray-400">Chatbot automatico</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`text-[10px] font-semibold ${zapbotAtivo ? "text-emerald-600" : "text-gray-400"}`}>
+                {zapbotAtivo ? "Ativo" : "Inativo"}
+              </span>
+              <Switch checked={zapbotAtivo} onCheckedChange={setZapbotAtivo} />
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className={`text-[10px] font-semibold ${zapbotAtivo ? "text-emerald-600" : "text-gray-400"}`}>
-              {zapbotAtivo ? "Ativo" : "Inativo"}
-            </span>
-            <Switch checked={zapbotAtivo} onCheckedChange={setZapbotAtivo} />
+          {/* Disparo em Massa */}
+          <div className="flex items-center justify-between border border-dashed border-blue-300 dark:border-blue-700 rounded-lg p-2.5 bg-blue-50/50 dark:bg-blue-950/20">
+            <div className="flex items-center gap-2">
+              <Send className="h-4 w-4 text-blue-600" />
+              <div>
+                <Label className="text-xs font-medium text-blue-800 dark:text-blue-300">Disparo em Massa</Label>
+                <p className="text-[10px] text-gray-500 dark:text-gray-400">Envio de mensagens para lista</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`text-[10px] font-semibold ${disparoAtivo ? "text-blue-600" : "text-gray-400"}`}>
+                {disparoAtivo ? "Ativo" : "Inativo"}
+              </span>
+              <Switch checked={disparoAtivo} onCheckedChange={setDisparoAtivo} />
+            </div>
+          </div>
+          {/* Funil de Leads */}
+          <div className="flex items-center justify-between border border-dashed border-amber-300 dark:border-amber-700 rounded-lg p-2.5 bg-amber-50/50 dark:bg-amber-950/20">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-amber-600" />
+              <div>
+                <Label className="text-xs font-medium text-amber-800 dark:text-amber-300">Funil de Leads</Label>
+                <p className="text-[10px] text-gray-500 dark:text-gray-400">CRM com etapas (Kanban)</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`text-[10px] font-semibold ${funilAtivo ? "text-amber-600" : "text-gray-400"}`}>
+                {funilAtivo ? "Ativo" : "Inativo"}
+              </span>
+              <Switch checked={funilAtivo} onCheckedChange={setFunilAtivo} />
+            </div>
+          </div>
+          {/* Fluxos de Automacao */}
+          <div className="flex items-center justify-between border border-dashed border-purple-300 dark:border-purple-700 rounded-lg p-2.5 bg-purple-50/50 dark:bg-purple-950/20">
+            <div className="flex items-center gap-2">
+              <Zap className="h-4 w-4 text-purple-600" />
+              <div>
+                <Label className="text-xs font-medium text-purple-800 dark:text-purple-300">Fluxos de Automacao</Label>
+                <p className="text-[10px] text-gray-500 dark:text-gray-400">Se X entao Y (regras automaticas)</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`text-[10px] font-semibold ${fluxosAtivo ? "text-purple-600" : "text-gray-400"}`}>
+                {fluxosAtivo ? "Ativo" : "Inativo"}
+              </span>
+              <Switch checked={fluxosAtivo} onCheckedChange={setFluxosAtivo} />
+            </div>
           </div>
         </div>
         <div className="sm:col-span-2 space-y-1.5">
@@ -2073,6 +2152,21 @@ function SecaoSistemas({
                             {s.zapbotAtivo && (
                               <Badge className="text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400">
                                 <Bot className="h-2.5 w-2.5 mr-0.5" /> ZapBot
+                              </Badge>
+                            )}
+                            {s.disparoAtivo && (
+                              <Badge className="text-[10px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400">
+                                <Send className="h-2.5 w-2.5 mr-0.5" /> Disparo
+                              </Badge>
+                            )}
+                            {s.funilAtivo && (
+                              <Badge className="text-[10px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-400">
+                                <TrendingUp className="h-2.5 w-2.5 mr-0.5" /> Funil
+                              </Badge>
+                            )}
+                            {s.fluxosAtivo && (
+                              <Badge className="text-[10px] font-semibold bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-400">
+                                <Zap className="h-2.5 w-2.5 mr-0.5" /> Fluxos
                               </Badge>
                             )}
                           </div>

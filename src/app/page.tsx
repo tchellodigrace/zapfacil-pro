@@ -30,6 +30,9 @@ import {
   Bot,
   QrCode,
   MessageSquare,
+  Send,
+  TrendingUp,
+  GitBranch,
 } from "lucide-react";
 import { EmpresaPanel } from "@/components/erp/empresa-panel";
 import { CatalogoServicos } from "@/components/erp/catalogo-servicos";
@@ -47,25 +50,44 @@ import { ZapBotConexao } from "@/components/zapbot/conexao";
 import { ZapBotChatbot } from "@/components/zapbot/chatbot-config";
 import { ZapBotMensagens } from "@/components/zapbot/mensagens-log";
 import { ZapBotDashboard } from "@/components/zapbot/dashboard";
+import { ZapBotDisparo } from "@/components/zapbot/disparo-massa";
+import { ZapBotFluxos } from "@/components/zapbot/fluxos-automacao";
+import { FunilLeads } from "@/components/crm/funil-leads";
 
 import type { Venda } from "@/types";
 
 const SESSION_KEY = "zapfacil_session";
 const ZAPBOT_KEY = "zapfacil_zapbot_habilitado";
+const DISPARO_KEY = "zapfacil_disparo_habilitado";
+const FUNIL_KEY = "zapfacil_funil_habilitado";
+const FLUXOS_KEY = "zapfacil_fluxos_habilitado";
 
 function verificarSessao(): boolean {
   if (typeof window === "undefined") return false;
   return sessionStorage.getItem(SESSION_KEY) === "autenticado";
 }
 
-function verificarZapBotHabilitado(): boolean {
+function verificarFeatureHabilitada(key: string): boolean {
   if (typeof window === "undefined") return false;
   try {
-    const item = localStorage.getItem(ZAPBOT_KEY);
+    const item = localStorage.getItem(key);
     return item === "true";
   } catch {
     return false;
   }
+}
+
+function verificarZapBotHabilitado(): boolean {
+  return verificarFeatureHabilitada(ZAPBOT_KEY);
+}
+function verificarDisparoHabilitado(): boolean {
+  return verificarFeatureHabilitada(DISPARO_KEY);
+}
+function verificarFunilHabilitado(): boolean {
+  return verificarFeatureHabilitada(FUNIL_KEY);
+}
+function verificarFluxosHabilitado(): boolean {
+  return verificarFeatureHabilitada(FLUXOS_KEY);
 }
 
 const AUTH_KEY = "zapfacil_auth";
@@ -89,6 +111,9 @@ export default function ZapFacilPage() {
   const [abaAtiva, setAbaAtiva] = useState("lancamento");
   const [zapBotAba, setZapBotAba] = useState("conexao");
   const [zapBotHabilitado, setZapBotHabilitado] = useState(false);
+  const [disparoHabilitado, setDisparoHabilitado] = useState(false);
+  const [funilHabilitado, setFunilHabilitado] = useState(false);
+  const [fluxosHabilitado, setFluxosHabilitado] = useState(false);
   const [nomeLogin, setNomeLogin] = useState("");
 
   useEffect(() => {
@@ -96,11 +121,17 @@ export default function ZapFacilPage() {
     if (verificarSessao()) {
       setNomeLogin(carregarNomeLogin());
     }
-    // Verificar se ZapBot esta habilitado pelo admin
+    // Verificar features habilitadas pelo admin
     setZapBotHabilitado(verificarZapBotHabilitado());
+    setDisparoHabilitado(verificarDisparoHabilitado());
+    setFunilHabilitado(verificarFunilHabilitado());
+    setFluxosHabilitado(verificarFluxosHabilitado());
     // Escutar mudancas no localStorage (admin pode ativar/desativar)
     const interval = setInterval(() => {
       setZapBotHabilitado(verificarZapBotHabilitado());
+      setDisparoHabilitado(verificarDisparoHabilitado());
+      setFunilHabilitado(verificarFunilHabilitado());
+      setFluxosHabilitado(verificarFluxosHabilitado());
     }, 2000);
     return () => clearInterval(interval);
   }, []);
@@ -229,7 +260,7 @@ export default function ZapFacilPage() {
           onValueChange={setAbaAtiva}
           className="space-y-4"
         >
-          <TabsList className="grid w-full grid-cols-4 sm:grid-cols-8 h-auto p-1 bg-white dark:bg-gray-900 border shadow-sm">
+          <TabsList className="grid w-full grid-cols-4 sm:grid-cols-12 h-auto p-1 bg-white dark:bg-gray-900 border shadow-sm">
             <TabsTrigger
               value="lancamento"
               className="text-xs py-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
@@ -294,6 +325,36 @@ export default function ZapFacilPage() {
               <span className="sm:hidden">Bot</span>
             </TabsTrigger>
 
+            <TabsTrigger
+              value="disparo"
+              className="text-xs py-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
+              style={{ display: disparoHabilitado ? "" : "none" }}
+            >
+              <Send className="h-3.5 w-3.5 mr-1.5" />
+              <span className="hidden sm:inline">Disparo</span>
+              <span className="sm:hidden">Disp.</span>
+            </TabsTrigger>
+
+            <TabsTrigger
+              value="funil"
+              className="text-xs py-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
+              style={{ display: funilHabilitado ? "" : "none" }}
+            >
+              <TrendingUp className="h-3.5 w-3.5 mr-1.5" />
+              <span className="hidden sm:inline">Funil</span>
+              <span className="sm:hidden">Fun.</span>
+            </TabsTrigger>
+
+            <TabsTrigger
+              value="fluxos"
+              className="text-xs py-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
+              style={{ display: fluxosHabilitado ? "" : "none" }}
+            >
+              <GitBranch className="h-3.5 w-3.5 mr-1.5" />
+              <span className="hidden sm:inline">Fluxos</span>
+              <span className="sm:hidden">Flx.</span>
+            </TabsTrigger>
+
           </TabsList>
 
           {/* Tab Lancamento */}
@@ -345,7 +406,7 @@ export default function ZapFacilPage() {
           </TabsContent>
 
           {/* Tab ZapBot */}
-          <TabsContent value="zapbot" className="space-y-4">
+          <TabsContent value="zapbot" className="space-y-4" style={{ display: zapBotHabilitado ? "" : "none" }}>
             {/* Sub-tabs do ZapBot */}
             <div className="flex flex-wrap gap-2 bg-white dark:bg-gray-900 border rounded-xl p-2 shadow-sm">
               {[
@@ -375,7 +436,20 @@ export default function ZapFacilPage() {
             {zapBotAba === "dashbot" && <ZapBotDashboard />}
           </TabsContent>
 
+          {/* Tab Disparo em Massa */}
+          <TabsContent value="disparo" className="space-y-4" style={{ display: disparoHabilitado ? "" : "none" }}>
+            <ZapBotDisparo />
+          </TabsContent>
 
+          {/* Tab Funil de Leads */}
+          <TabsContent value="funil" className="space-y-4" style={{ display: funilHabilitado ? "" : "none" }}>
+            <FunilLeads />
+          </TabsContent>
+
+          {/* Tab Fluxos de Automacao */}
+          <TabsContent value="fluxos" className="space-y-4" style={{ display: fluxosHabilitado ? "" : "none" }}>
+            <ZapBotFluxos />
+          </TabsContent>
 
         </Tabs>
       </main>

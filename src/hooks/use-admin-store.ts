@@ -73,6 +73,9 @@ export interface SistemaCliente {
   taxaInstalacao: number;
   observacoes: string;
   zapbotAtivo: boolean;
+  disparoAtivo: boolean;
+  funilAtivo: boolean;
+  fluxosAtivo: boolean;
   criadoEm: string;
   dadosRegistro: DadosRegistroCliente | null;
 }
@@ -109,6 +112,9 @@ function migrarSistemas(lista: SistemaCliente[]): SistemaCliente[] {
     valorAquisicao: s.valorAquisicao ?? 0,
     taxaInstalacao: s.taxaInstalacao ?? 0,
     zapbotAtivo: s.zapbotAtivo ?? (s.plano === "PREMIUM"),
+    disparoAtivo: s.disparoAtivo ?? (s.plano === "PREMIUM"),
+    funilAtivo: s.funilAtivo ?? (s.plano === "PREMIUM"),
+    fluxosAtivo: s.fluxosAtivo ?? (s.plano === "PREMIUM"),
   }));
 }
 
