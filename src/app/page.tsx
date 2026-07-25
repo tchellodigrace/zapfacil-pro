@@ -51,10 +51,21 @@ import { ZapBotDashboard } from "@/components/zapbot/dashboard";
 import type { Venda } from "@/types";
 
 const SESSION_KEY = "zapfacil_session";
+const ZAPBOT_KEY = "zapfacil_zapbot_habilitado";
 
 function verificarSessao(): boolean {
   if (typeof window === "undefined") return false;
   return sessionStorage.getItem(SESSION_KEY) === "autenticado";
+}
+
+function verificarZapBotHabilitado(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const item = localStorage.getItem(ZAPBOT_KEY);
+    return item === "true";
+  } catch {
+    return false;
+  }
 }
 
 const AUTH_KEY = "zapfacil_auth";
@@ -77,6 +88,7 @@ export default function ZapFacilPage() {
   const [vendaAtual, setVendaAtual] = useState<Venda | null>(null);
   const [abaAtiva, setAbaAtiva] = useState("lancamento");
   const [zapBotAba, setZapBotAba] = useState("conexao");
+  const [zapBotHabilitado, setZapBotHabilitado] = useState(false);
   const [nomeLogin, setNomeLogin] = useState("");
 
   useEffect(() => {
@@ -84,6 +96,13 @@ export default function ZapFacilPage() {
     if (verificarSessao()) {
       setNomeLogin(carregarNomeLogin());
     }
+    // Verificar se ZapBot esta habilitado pelo admin
+    setZapBotHabilitado(verificarZapBotHabilitado());
+    // Escutar mudancas no localStorage (admin pode ativar/desativar)
+    const interval = setInterval(() => {
+      setZapBotHabilitado(verificarZapBotHabilitado());
+    }, 2000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleAutenticado = useCallback(() => {
@@ -268,6 +287,7 @@ export default function ZapFacilPage() {
             <TabsTrigger
               value="zapbot"
               className="text-xs py-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
+              style={{ display: zapBotHabilitado ? "" : "none" }}
             >
               <Bot className="h-3.5 w-3.5 mr-1.5" />
               <span className="hidden sm:inline">ZapBot</span>

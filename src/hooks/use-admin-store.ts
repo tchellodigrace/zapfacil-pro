@@ -72,6 +72,7 @@ export interface SistemaCliente {
   valorAquisicao: number;
   taxaInstalacao: number;
   observacoes: string;
+  zapbotAtivo: boolean;
   criadoEm: string;
   dadosRegistro: DadosRegistroCliente | null;
 }
@@ -107,6 +108,7 @@ function migrarSistemas(lista: SistemaCliente[]): SistemaCliente[] {
     tipoLicenca: s.tipoLicenca || "ALUGUEL",
     valorAquisicao: s.valorAquisicao ?? 0,
     taxaInstalacao: s.taxaInstalacao ?? 0,
+    zapbotAtivo: s.zapbotAtivo ?? (s.plano === "PREMIUM"),
   }));
 }
 
@@ -251,12 +253,17 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       tipoLicenca: dados.tipoLicenca || "ALUGUEL",
       valorAquisicao: dados.valorAquisicao ?? 0,
       taxaInstalacao: dados.taxaInstalacao ?? 0,
+      zapbotAtivo: dados.zapbotAtivo ?? false,
       id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       criadoEm: new Date().toISOString(),
     };
     const novaLista = [sistema, ...get().sistemas];
     salvar("sistemas", novaLista);
     set({ sistemas: novaLista });
+    // Atualizar flag global do ZapBot
+    if (sistema.zapbotAtivo) {
+      try { localStorage.setItem("zapfacil_zapbot_habilitado", "true"); } catch { /* ignora */ }
+    }
   },
 
   editarSistema: (id, dados) => {
@@ -265,6 +272,12 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     );
     salvar("sistemas", novaLista);
     set({ sistemas: novaLista });
+    // Atualizar flag global do ZapBot para o painel do cliente
+    if ("zapbotAtivo" in dados) {
+      try {
+        localStorage.setItem("zapfacil_zapbot_habilitado", String(dados.zapbotAtivo));
+      } catch { /* ignora */ }
+    }
   },
 
   removerSistema: (id) => {
@@ -320,6 +333,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         valorMensal: 0,
         valorAquisicao: 0,
         taxaInstalacao: 0,
+        zapbotAtivo: false,
         observacoes: "Registro automatico via link",
         criadoEm: dados.registradoEm,
         dadosRegistro: dados,

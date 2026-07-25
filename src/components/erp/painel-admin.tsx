@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import {
   Plus,
@@ -959,6 +960,9 @@ function FormularioSistema({
   const [observacoes, setObservacoes] = useState(
     sistema?.observacoes || ""
   );
+  const [zapbotAtivo, setZapbotAtivo] = useState(
+    sistema?.zapbotAtivo ?? false
+  );
 
   // Senha de acesso do cliente (somente para novo cadastro)
   const ehNovoCadastro = !sistema;
@@ -1037,6 +1041,7 @@ function FormularioSistema({
       valorAquisicao: parseFloat(valorAquisicao) || 0,
       taxaInstalacao: parseFloat(taxaInstalacao) || 0,
       observacoes: observacoes.trim(),
+      zapbotAtivo,
       dadosRegistro: dadosRegistroFinal,
     });
   };
@@ -1252,6 +1257,22 @@ function FormularioSistema({
             )}
           </div>
         )}
+        {/* ZapBot Ativo */}
+        <div className="sm:col-span-2 flex items-center justify-between border border-dashed border-emerald-300 dark:border-emerald-700 rounded-lg p-3 bg-emerald-50/50 dark:bg-emerald-950/20">
+          <div className="flex items-center gap-2">
+            <Bot className="h-4 w-4 text-emerald-600" />
+            <div>
+              <Label className="text-xs font-medium text-emerald-800 dark:text-emerald-300">ZapBot WhatsApp</Label>
+              <p className="text-[10px] text-gray-500 dark:text-gray-400">Chatbot automatico no painel do cliente</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={`text-[10px] font-semibold ${zapbotAtivo ? "text-emerald-600" : "text-gray-400"}`}>
+              {zapbotAtivo ? "Ativo" : "Inativo"}
+            </span>
+            <Switch checked={zapbotAtivo} onCheckedChange={setZapbotAtivo} />
+          </div>
+        </div>
         <div className="sm:col-span-2 space-y-1.5">
           <Label className="text-xs font-medium">Observacoes</Label>
           <Textarea
@@ -2049,6 +2070,11 @@ function SecaoSistemas({
                             <Badge className={`text-[10px] font-semibold ${st.cor}`}>{st.label}</Badge>
                             <Badge className={`text-[10px] font-semibold ${pl.cor}`}>{pl.label}</Badge>
                             <Badge className={`text-[10px] font-semibold ${tl.cor}`}>{tl.label}</Badge>
+                            {s.zapbotAtivo && (
+                              <Badge className="text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400">
+                                <Bot className="h-2.5 w-2.5 mr-0.5" /> ZapBot
+                              </Badge>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center gap-3 text-[11px] text-gray-400 flex-wrap">
