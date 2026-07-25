@@ -27,7 +27,6 @@ import {
   Receipt,
   Users,
   LogOut,
-  Sparkles,
 } from "lucide-react";
 import { EmpresaPanel } from "@/components/erp/empresa-panel";
 import { CatalogoServicos } from "@/components/erp/catalogo-servicos";
@@ -41,7 +40,7 @@ import { PainelDespesas } from "@/components/erp/painel-despesas";
 import { PainelColaboradores } from "@/components/erp/painel-colaboradores";
 import { InicializadorLogo } from "@/components/erp/inicializador-logo";
 import { TelaLogin, destruirSessao } from "@/components/erp/tela-login";
-import { GeradorStories } from "@/components/erp/gerador-stories";
+
 import type { Venda } from "@/types";
 
 const SESSION_KEY = "zapfacil_session";
@@ -203,7 +202,7 @@ export default function ZapFacilPage() {
           onValueChange={setAbaAtiva}
           className="space-y-4"
         >
-          <TabsList className="grid w-full grid-cols-5 sm:grid-cols-8 h-auto p-1 bg-white dark:bg-gray-900 border shadow-sm">
+          <TabsList className="grid w-full grid-cols-4 sm:grid-cols-7 h-auto p-1 bg-white dark:bg-gray-900 border shadow-sm">
             <TabsTrigger
               value="lancamento"
               className="text-xs py-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
@@ -257,14 +256,7 @@ export default function ZapFacilPage() {
               <BarChart3 className="h-3.5 w-3.5 mr-1.5" />
               Relatorios
             </TabsTrigger>
-            <TabsTrigger
-              value="stories"
-              className="text-xs py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white"
-            >
-              <Sparkles className="h-3.5 w-3.5 mr-1.5" />
-              <span className="hidden sm:inline">Stories IA</span>
-              <span className="sm:hidden">IA</span>
-            </TabsTrigger>
+
           </TabsList>
 
           {/* Tab Lancamento */}
@@ -315,10 +307,7 @@ export default function ZapFacilPage() {
             <Historico onReemitir={handleReemitir} />
           </TabsContent>
 
-          {/* Tab Stories IA */}
-          <TabsContent value="stories">
-            <GeradorStories />
-          </TabsContent>
+
 
         </Tabs>
       </main>
