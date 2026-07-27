@@ -36,6 +36,12 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local database files (SQLite)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
 
 # typescript
 *.tsbuildinfo
