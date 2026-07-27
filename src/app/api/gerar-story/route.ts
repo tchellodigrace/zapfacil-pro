@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const LIMITE_MENSAL = 50;
+
+const gerarStorySchema = z.object({
+  promocao: z.string().trim().min(1).max(500),
+  tipoNegocio: z.string().trim().min(1).max(200),
+  tomEstilo: z.string().trim().max(200).optional().default(""),
+  plataforma: z.enum(["instagram", "facebook"]).optional().default("instagram"),
+  emailCliente: z.string().trim().toLowerCase().email().max(320),
+});
 
 // Modelos para tentar em ordem de preferencia (para geracao de imagem)
 const MODELOS_IMAGEM = [
@@ -142,22 +151,28 @@ async function chamarGeminiParaImagem(promptImagem: string): Promise<{
 
 export async function POST(req: NextRequest) {
   try {
-    const { promocao, tipoNegocio, tomEstilo, plataforma, emailCliente } =
-      await req.json();
+    let corpo: unknown;
+    try {
+      corpo = await req.json();
+    } catch {
+      return NextResponse.json({ erro: "Corpo da requisicao invalido." }, { status: 400 });
+    }
 
-    if (!promocao || !tipoNegocio) {
+    const parsed = gerarStorySchema.safeParse(corpo);
+    if (!parsed.success) {
+      const primeiro = parsed.error.issues[0];
+      const ehEmail = primeiro?.path?.[0] === "emailCliente";
       return NextResponse.json(
-        { erro: "Informe a promocao e o tipo de negocio." },
-        { status: 400 }
+        {
+          erro: ehEmail
+            ? "Email do cliente nao identificado. Faca login novamente."
+            : "Informe a promocao e o tipo de negocio.",
+        },
+        { status: ehEmail ? 401 : 400 }
       );
     }
 
-    if (!emailCliente) {
-      return NextResponse.json(
-        { erro: "Email do cliente nao identificado. Faca login novamente." },
-        { status: 401 }
-      );
-    }
+    const { promocao, tipoNegocio, tomEstilo, plataforma, emailCliente } = parsed.data;
 
     // Verificar cota
     const usadas = obterUsadas(emailCliente);
@@ -250,13 +265,15 @@ export async function POST(req: NextRequest) {
 // --- GET: Consultar cota do cliente ---
 
 export async function GET(req: NextRequest) {
-  const email = req.nextUrl.searchParams.get("email");
-  if (!email) {
+  const emailParam = req.nextUrl.searchParams.get("email");
+  const emailValidado = z.string().trim().toLowerCase().email().max(320).safeParse(emailParam);
+  if (!emailValidado.success) {
     return NextResponse.json(
-      { erro: "Email nao informado." },
+      { erro: "Email invalido ou nao informado." },
       { status: 400 }
     );
   }
+  const email = emailValidado.data;
 
   const usadas = obterUsadas(email);
   return NextResponse.json({
