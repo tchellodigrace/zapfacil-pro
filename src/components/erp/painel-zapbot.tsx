@@ -45,10 +45,9 @@ import {
   MousePointerClick,
 } from "lucide-react";
 import { toast } from "sonner";
+import { gerarId } from "@/lib/utils-erp";
+import { normalizarNumeroBR } from "@/lib/whatsapp";
 
-function gerarId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
 
 // =============================================
 // Sub-componentes
@@ -719,8 +718,7 @@ function SecaoDisparo() {
 
     for (const cliente of clientesComTel) {
       try {
-        const telLimpo = cliente.telefone.replace(/\D/g, "");
-        const numero = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
+        const numero = normalizarNumeroBR(cliente.telefone);
         await fetch(
           `${apiUrl}/message/sendText/${instanceName}?apikey=${apiKey}`,
           {

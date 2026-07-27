@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { gerarId } from "@/lib/utils-erp";
 
 // ============================================
 // Types
@@ -227,7 +228,7 @@ export const useZapBotStore = create<ZapBotStore>()(
       adicionarMensagem: (msg) =>
         set((s) => ({
           mensagens: [
-            { ...msg, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}` },
+            { ...msg, id: gerarId() },
             ...s.mensagens,
           ].slice(0, 200),
         })),

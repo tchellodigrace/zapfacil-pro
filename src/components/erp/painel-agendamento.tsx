@@ -36,7 +36,8 @@ import {
   Eye,
   MessageCircle,
 } from "lucide-react";
-import { formatarMoeda, gerarId, abrirWhatsApp } from "@/lib/utils-erp";
+import { formatarDataBR, formatarMoeda, gerarId, dataHojeBR } from "@/lib/utils-erp";
+import { abrirWhatsApp, notificarEnvioWhatsApp } from "@/lib/whatsapp";
 import type {
   Agendamento,
   StatusAgendamento,
@@ -111,7 +112,7 @@ export function PainelAgendamento() {
   }, [agendamentos, busca, filtroData, filtroStatus]);
 
   const statsHoje = useMemo(() => {
-    const hoje = new Date().toLocaleDateString("pt-BR");
+    const hoje = dataHojeBR();
     const doDia = agendamentos.filter((a) => a.data === hoje);
     return {
       total: doDia.length,
@@ -143,9 +144,7 @@ export function PainelAgendamento() {
       return;
     }
 
-    const dataFormatada = data.includes("/")
-      ? data
-      : new Date(data + "T12:00:00").toLocaleDateString("pt-BR");
+    const dataFormatada = formatarDataBR(data);
 
     const agendamento: Agendamento = {
       id: gerarId(),
@@ -195,8 +194,7 @@ export function PainelAgendamento() {
       `Estamos entrando em contato para confirmar seu agendamento.\n` +
       `Estamos a disposicao para qualquer duvida!`;
     const resultado = await abrirWhatsApp(telefone, msg);
-    if (resultado === "imagem_enviada") toast.success("Mensagem com logomarca enviada!");
-    else if (resultado === "imagem_baixada") toast.success("Imagem baixada! Anexe no WhatsApp com a mensagem copiada.");
+    notificarEnvioWhatsApp(resultado, { imagemEnviada: "Mensagem com logomarca enviada!" });
   };
 
   const obterStatusInfo = (status: StatusAgendamento) => {

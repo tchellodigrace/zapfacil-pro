@@ -35,7 +35,8 @@ import {
   DollarSign,
   ShoppingBag,
 } from "lucide-react";
-import { formatarMoeda, abrirWhatsApp } from "@/lib/utils-erp";
+import { formatarMoeda } from "@/lib/utils-erp";
+import { abrirWhatsApp, notificarEnvioWhatsApp } from "@/lib/whatsapp";
 import type { Cliente, Venda } from "@/types";
 
 export function CRMClientes() {
@@ -112,8 +113,7 @@ export function CRMClientes() {
       `Ola ${nome}! Aqui e da *${useERPStore.getState().empresa.nome || "sua empresa"}*.\n\n` +
       `Estamos entrando em contato. Estamos a disposicao!`;
     const resultado = await abrirWhatsApp(telefone, msg);
-    if (resultado === "imagem_enviada") toast.success("Mensagem com logomarca enviada!");
-    else if (resultado === "imagem_baixada") toast.success("Imagem baixada! Anexe no WhatsApp com a mensagem copiada.");
+    notificarEnvioWhatsApp(resultado, { imagemEnviada: "Mensagem com logomarca enviada!" });
   };
 
   return (

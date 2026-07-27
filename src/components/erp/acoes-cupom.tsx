@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { Venda } from "@/types";
 import { obterChavePixLimpa } from "@/lib/utils-erp";
+import { compartilharWhatsAppTexto } from "@/lib/whatsapp";
 import CupomFiscal, { type CupomFiscalHandle } from "./cupom-fiscal";
 
 interface AcoesCupomProps {
@@ -49,10 +50,7 @@ export function AcoesCupom({ vendaAtual }: AcoesCupomProps) {
             ]);
             toast.success("Imagem copiada! Cole no WhatsApp.");
             if (legenda) {
-              window.open(
-                `https://api.whatsapp.com/send?text=${encodeURIComponent(legenda)}`,
-                "_blank"
-              );
+              compartilharWhatsAppTexto(legenda);
             }
           } catch {
             const link = document.createElement("a");

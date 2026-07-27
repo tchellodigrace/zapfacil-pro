@@ -22,47 +22,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Phone } from "lucide-react";
-
-const AUTH_KEY = "zapfacil_auth";
-const SESSION_KEY = "zapfacil_session";
-
-interface Credenciais {
-  email: string;
-  senha: string;
-  nomeEmpresa: string;
-  nomeResponsavel: string;
-  telefone: string;
-}
-
-function carregarCredenciais(): Credenciais | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const item = localStorage.getItem(AUTH_KEY);
-    return item ? (JSON.parse(item) as Credenciais) : null;
-  } catch {
-    return null;
-  }
-}
-
-function salvarCredenciais(cred: Credenciais): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(AUTH_KEY, JSON.stringify(cred));
-}
-
-function criarSessao(): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.setItem(SESSION_KEY, "autenticado");
-}
-
-function verificarSessao(): boolean {
-  if (typeof window === "undefined") return false;
-  return sessionStorage.getItem(SESSION_KEY) === "autenticado";
-}
-
-function destruirSessao(): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.removeItem(SESSION_KEY);
-}
+import { CHAVE_SISTEMAS_ADMIN, carregarJSON, salvarJSON } from "@/lib/storage";
+import {
+  carregarCredenciais,
+  iniciarSessao,
+  salvarCredenciais,
+  verificarSessao,
+  type Credenciais,
+} from "@/lib/auth-local";
+import { gerarId } from "@/lib/utils-erp";
 
 export function TelaLogin({ onAutenticado }: { onAutenticado: () => void }) {
   const [temCredenciais, setTemCredenciais] = useState<boolean | null>(null);
@@ -121,7 +89,7 @@ export function TelaLogin({ onAutenticado }: { onAutenticado: () => void }) {
       telefone: telefone.trim(),
     };
     salvarCredenciais(cred);
-    criarSessao();
+    iniciarSessao();
 
     // Salvar registro do cliente no localStorage (visivel pelo admin)
     const registroCliente = {
@@ -134,12 +102,10 @@ export function TelaLogin({ onAutenticado }: { onAutenticado: () => void }) {
     };
 
     // Metodo 1: salvar direto no localStorage como sistema novo (fallback garantido)
-    const ADMIN_PREFIX = "zapfacil_admin_";
     try {
-      const sistemasRaw = localStorage.getItem(`${ADMIN_PREFIX}sistemas`);
-      const sistemas = sistemasRaw ? JSON.parse(sistemasRaw) : [];
+      const sistemas = carregarJSON<Record<string, unknown>[]>(CHAVE_SISTEMAS_ADMIN, []);
       const novoSistema = {
-        id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        id: gerarId(),
         empresa: registroCliente.nomeEmpresa,
         responsavel: registroCliente.usuario,
         telefone: registroCliente.telefone,
@@ -158,7 +124,7 @@ export function TelaLogin({ onAutenticado }: { onAutenticado: () => void }) {
         dadosRegistro: registroCliente,
       };
       sistemas.unshift(novoSistema);
-      localStorage.setItem(`${ADMIN_PREFIX}sistemas`, JSON.stringify(sistemas));
+      salvarJSON(CHAVE_SISTEMAS_ADMIN, sistemas);
     } catch (e) {
       console.error("Erro ao salvar registro no admin store:", e);
     }
@@ -215,7 +181,7 @@ export function TelaLogin({ onAutenticado }: { onAutenticado: () => void }) {
         cred.email === emailNorm &&
         cred.senha === senha
       ) {
-        criarSessao();
+        iniciarSessao();
         toast.success(`Bem-vindo, ${cred.nomeResponsavel}!`);
         onAutenticado();
         setCarregando(false);
@@ -224,33 +190,29 @@ export function TelaLogin({ onAutenticado }: { onAutenticado: () => void }) {
 
       // 2. Verificar credenciais definidas pelo admin em zapfacil_admin_sistemas
       try {
-        const ADMIN_PREFIX = "zapfacil_admin_";
-        const sistemasRaw = localStorage.getItem(`${ADMIN_PREFIX}sistemas`);
-        if (sistemasRaw) {
-          const sistemas = JSON.parse(sistemasRaw);
-          const sistemaAdmin = sistemas.find(
-            (s: any) =>
-              s.dadosRegistro &&
-              s.dadosRegistro.email &&
-              s.dadosRegistro.email.toLowerCase() === emailNorm &&
-              s.dadosRegistro.senha === senha
-          );
-          if (sistemaAdmin && sistemaAdmin.dadosRegistro) {
-            // Encontrou! Salvar no zapfacil_auth para proximos logins
-            const novasCred: Credenciais = {
-              email: sistemaAdmin.dadosRegistro.email,
-              senha: sistemaAdmin.dadosRegistro.senha,
-              nomeEmpresa: sistemaAdmin.dadosRegistro.nomeEmpresa || sistemaAdmin.empresa,
-              nomeResponsavel: sistemaAdmin.dadosRegistro.usuario || sistemaAdmin.responsavel,
-              telefone: sistemaAdmin.dadosRegistro.telefone || sistemaAdmin.telefone || "",
-            };
-            salvarCredenciais(novasCred);
-            criarSessao();
-            toast.success(`Bem-vindo, ${novasCred.nomeResponsavel}!`);
-            onAutenticado();
-            setCarregando(false);
-            return;
-          }
+        const sistemas = carregarJSON<any[]>(CHAVE_SISTEMAS_ADMIN, []);
+        const sistemaAdmin = sistemas.find(
+          (s: any) =>
+            s.dadosRegistro &&
+            s.dadosRegistro.email &&
+            s.dadosRegistro.email.toLowerCase() === emailNorm &&
+            s.dadosRegistro.senha === senha
+        );
+        if (sistemaAdmin && sistemaAdmin.dadosRegistro) {
+          // Encontrou! Salvar no zapfacil_auth para proximos logins
+          const novasCred: Credenciais = {
+            email: sistemaAdmin.dadosRegistro.email,
+            senha: sistemaAdmin.dadosRegistro.senha,
+            nomeEmpresa: sistemaAdmin.dadosRegistro.nomeEmpresa || sistemaAdmin.empresa,
+            nomeResponsavel: sistemaAdmin.dadosRegistro.usuario || sistemaAdmin.responsavel,
+            telefone: sistemaAdmin.dadosRegistro.telefone || sistemaAdmin.telefone || "",
+          };
+          salvarCredenciais(novasCred);
+          iniciarSessao();
+          toast.success(`Bem-vindo, ${novasCred.nomeResponsavel}!`);
+          onAutenticado();
+          setCarregando(false);
+          return;
         }
       } catch (e) {
         console.error("Erro ao verificar credenciais admin:", e);
@@ -735,5 +697,3 @@ export function TelaLogin({ onAutenticado }: { onAutenticado: () => void }) {
     </div>
   );
 }
-
-export { destruirSessao, carregarCredenciais };

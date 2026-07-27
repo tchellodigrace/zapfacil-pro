@@ -11,6 +11,9 @@ import {
   type StatusSistema,
   type PlanoSistema,
   type TipoLicenca,
+  criarSessaoAdmin,
+  destruirSessaoAdmin,
+  verificarSessaoAdmin,
 } from "@/hooks/use-admin-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,24 +76,15 @@ import {
 import { PainelCobranças } from "./admin-cobrancas";
 import { PainelZapBot } from "./painel-zapbot";
 
-function formatarMoeda(valor: number) {
-  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarData(data: string) {
-  if (!data) return "";
-  const partes = data.split("-");
-  if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
-  return data;
-}
-
-function diasRestantes(vencimento: string): number {
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  const venc = new Date(vencimento + "T00:00:00");
-  const diff = venc.getTime() - hoje.getTime();
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
-}
+import {
+  diasRestantes,
+  formatarDataBR,
+  formatarDataHoraISO,
+  formatarMoeda,
+} from "@/lib/utils-erp";
+import { abrirWhatsAppTexto, apenasDigitos } from "@/lib/whatsapp";
+import { LINK_SISTEMA } from "@/lib/constantes";
+import { CHAVES_FEATURES, salvarFlag } from "@/lib/storage";
 
 // =============================================
 // DIALOG TROCAR SENHA
@@ -242,7 +236,7 @@ function TelaPrimeiroAcesso({
         telefone: telefone.trim(),
         emailRecuperacao: emailRecuperacao.trim(),
       });
-      sessionStorage.setItem("zapfacil_admin_session", "autenticado");
+      criarSessaoAdmin();
       setCarregando(false);
       toast.success("Configuracao concluida! Bem-vindo ao painel admin.");
       onConcluido();
@@ -585,7 +579,7 @@ function TelaLoginAdmin({
         cred.usuario === usuario.trim().toLowerCase() &&
         cred.senha === senha
       ) {
-        sessionStorage.setItem("zapfacil_admin_session", "autenticado");
+        criarSessaoAdmin();
         toast.success("Bem-vindo, Admin!");
         onAutenticado();
       } else {
@@ -982,19 +976,15 @@ function FormularioSistema({
   const [mostrarSenhaForm, setMostrarSenhaForm] = useState(false);
   const [mostrarSenhaVisivel, setMostrarSenhaVisivel] = useState(false);
 
-  const LINK_SISTEMA = "https://j1ewd51wcs60-d.space-z.ai/";
-
   const enviarWhatsApp = () => {
     if (!telefone.trim()) {
       toast.error("Preencha o telefone para enviar o link.");
       return;
     }
-    const telLimpo = telefone.replace(/\D/g, "");
-    const numero = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
-    const msg = encodeURIComponent(
+    abrirWhatsAppTexto(
+      telefone,
       `Ola! Aqui e o suporte do ZapFacil Pro. Seu sistema esta pronto para uso. Acesse pelo link abaixo e faca seu cadastro:\n\n${LINK_SISTEMA}\n\nQualquer duvida, estou a disposicao!`
     );
-    window.open(`https://wa.me/${numero}?text=${msg}`, "_blank");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -1061,10 +1051,10 @@ function FormularioSistema({
 
     // Salvar flags no localStorage para o painel do cliente ler
     try {
-      localStorage.setItem("zapfacil_zapbot_habilitado", String(zapbotAtivo));
-      localStorage.setItem("zapfacil_disparo_habilitado", String(disparoAtivo));
-      localStorage.setItem("zapfacil_funil_habilitado", String(funilAtivo));
-      localStorage.setItem("zapfacil_fluxos_habilitado", String(fluxosAtivo));
+      salvarFlag(CHAVES_FEATURES.zapbot, zapbotAtivo);
+      salvarFlag(CHAVES_FEATURES.disparo, disparoAtivo);
+      salvarFlag(CHAVES_FEATURES.funil, funilAtivo);
+      salvarFlag(CHAVES_FEATURES.fluxos, fluxosAtivo);
     } catch (e) {
       console.error("Erro ao salvar flags:", e);
     }
@@ -1464,15 +1454,6 @@ function SecaoRecuperacoes() {
     return null;
   }
 
-  function formatarDataISO(iso: string) {
-    try {
-      const d = new Date(iso);
-      return d.toLocaleDateString("pt-BR", {
-        day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit",
-      });
-    } catch (_e) { return iso; }
-  }
-
   // --- Enviar dados proativamente via WhatsApp ---
   function handleSelecionarCliente(cliente: SistemaCliente) {
     setClienteSelecionado(cliente);
@@ -1486,16 +1467,14 @@ function SecaoRecuperacoes() {
       toast.error("Nenhum telefone disponivel. Informe o numero do cliente.");
       return;
     }
-    const telLimpo = telDestino.replace(/\D/g, "");
-    const numero = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
     const nomeCliente = clienteSelecionado.dadosRegistro?.usuario || clienteSelecionado.responsavel;
     const nomeEmpresa = clienteSelecionado.dadosRegistro?.nomeEmpresa || clienteSelecionado.empresa;
     const emailLogin = clienteSelecionado.dadosRegistro?.email || clienteSelecionado.email;
 
-    const msg = encodeURIComponent(
-      `Ola ${nomeCliente}! Aqui e o suporte do ZapFacil Pro.\n\nEstamos enviando seus dados de acesso ao sistema da ${nomeEmpresa}.\n\n*Link de acesso:*\nhttps://j1ewd51wcs60-d.space-z.ai/\n\nSeu e-mail de login: *${emailLogin}*\n\nCaso nao lembre a senha, podemos redefinir juntos. Basta responder esta mensagem.\n\nQualquer duvida, estou a disposicao!`
+    abrirWhatsAppTexto(
+      telDestino,
+      `Ola ${nomeCliente}! Aqui e o suporte do ZapFacil Pro.\n\nEstamos enviando seus dados de acesso ao sistema da ${nomeEmpresa}.\n\n*Link de acesso:*\n${LINK_SISTEMA}\n\nSeu e-mail de login: *${emailLogin}*\n\nCaso nao lembre a senha, podemos redefinir juntos. Basta responder esta mensagem.\n\nQualquer duvida, estou a disposicao!`
     );
-    window.open(`https://wa.me/${numero}?text=${msg}`, "_blank");
     setDialogConfirmarEnvio(false);
     toast.success("WhatsApp aberto com os dados de acesso do cliente!");
   }
@@ -1508,14 +1487,12 @@ function SecaoRecuperacoes() {
       toast.error("Nenhum telefone disponivel para enviar. Peca ao cliente o numero.");
       return;
     }
-    const telLimpo = telefoneDestino.replace(/\D/g, "");
-    const numero = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
     const nomeCliente = cliente?.nome || "Cliente";
     const nomeEmpresa = cliente?.empresa || "sua empresa";
-    const msg = encodeURIComponent(
-      `Ola ${nomeCliente}! Aqui e o suporte do ZapFacil Pro.\n\nVoce solicitou a recuperacao dos seus dados de acesso ao sistema da ${nomeEmpresa}.\n\n*Link de acesso:*\nhttps://j1ewd51wcs60-d.space-z.ai/\n\nSeu e-mail de login: *${pedido.email}*\n\nCaso nao lembre a senha, podemos redefinir juntos. Responda esta mensagem.\n\nQualquer duvida, estou a disposicao!`
+    abrirWhatsAppTexto(
+      telefoneDestino,
+      `Ola ${nomeCliente}! Aqui e o suporte do ZapFacil Pro.\n\nVoce solicitou a recuperacao dos seus dados de acesso ao sistema da ${nomeEmpresa}.\n\n*Link de acesso:*\n${LINK_SISTEMA}\n\nSeu e-mail de login: *${pedido.email}*\n\nCaso nao lembre a senha, podemos redefinir juntos. Responda esta mensagem.\n\nQualquer duvida, estou a disposicao!`
     );
-    window.open(`https://wa.me/${numero}?text=${msg}`, "_blank");
     resolverPedidoRecuperacao(pedido.id, "ENVIADO");
     toast.success("WhatsApp aberto com as credenciais! Pedido marcado como enviado.");
   }
@@ -1839,7 +1816,7 @@ Qualquer duvida, estou a disposicao!
                           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
                             <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{pedido.email}</span>
                             {pedido.telefoneSolicitado && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{pedido.telefoneSolicitado}</span>}
-                            <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{formatarDataISO(pedido.dataPedido)}</span>
+                            <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{formatarDataHoraISO(pedido.dataPedido)}</span>
                           </div>
                           {cliente && !cliente?.telefone && !pedido.telefoneSolicitado && isPendente && (
                             <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 flex items-start gap-2">
@@ -1847,7 +1824,7 @@ Qualquer duvida, estou a disposicao!
                               <p className="text-[11px] text-amber-700">Nenhum telefone cadastrado para este cliente. Voce precisara pedir o numero diretamente.</p>
                             </div>
                           )}
-                          {pedido.dataResposta && <p className="text-[10px] text-gray-400">Respondido em {formatarDataISO(pedido.dataResposta)}</p>}
+                          {pedido.dataResposta && <p className="text-[10px] text-gray-400">Respondido em {formatarDataHoraISO(pedido.dataResposta)}</p>}
                         </div>
                         {isPendente && (
                           <div className="flex items-center gap-2 shrink-0">
@@ -2176,7 +2153,7 @@ function SecaoSistemas({
                           {s.dadosRegistro && <span className="text-emerald-600 font-semibold">Cadastrado</span>}
                           {s.tipoLicenca === "ALUGUEL" && (
                             <>
-                              <span>Vence: {formatarData(s.dataVencimento)}</span>
+                              <span>Vence: {formatarDataBR(s.dataVencimento)}</span>
                               {s.status === "ATIVO" && (
                                 <span className={dias <= 7 ? "text-amber-600 font-semibold" : "text-emerald-600"}>
                                   {dias}d restantes
@@ -2289,7 +2266,7 @@ function SecaoSistemas({
                               )}
                             </td>
                             <td className="py-3 px-4 text-gray-600 dark:text-gray-300 text-xs whitespace-nowrap">
-                              {s.tipoLicenca === "ALUGUEL" ? formatarData(s.dataVencimento) : "N/A"}
+                              {s.tipoLicenca === "ALUGUEL" ? formatarDataBR(s.dataVencimento) : "N/A"}
                             </td>
                             <td className="py-3 px-4 text-right font-semibold text-emerald-600 whitespace-nowrap">
                               {s.tipoLicenca === "ALUGUEL"
@@ -2432,12 +2409,10 @@ const handleSalvarNovo = useCallback(
   );
 
   const handleWhatsApp = (telefone: string, sistema?: SistemaCliente) => {
-    const telLimpo = telefone.replace(/\D/g, "");
-    if (telLimpo.length < 10) {
+    if (apenasDigitos(telefone).length < 10) {
       toast.error("Numero de telefone invalido.");
       return;
     }
-    const numero = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
 
     let msg = "Ola! Aqui e o suporte do ZapFacil Pro.";
     if (sistema) {
@@ -2446,18 +2421,17 @@ const handleSalvarNovo = useCallback(
       const emailLogin = sistema.dadosRegistro?.email || sistema.email || "";
       msg = `Ola ${nomeCliente}! Aqui e o suporte do ZapFacil Pro.\n\nEstamos entrando em contato sobre o sistema da *${nomeEmpresa}*.`;
       if (emailLogin) {
-        msg += `\n\n*Link de acesso:*\nhttps://j1ewd51wcs60-d.space-z.ai/\n\nSeu e-mail de login: *${emailLogin}*`;
+        msg += `\n\n*Link de acesso:*\n${LINK_SISTEMA}\n\nSeu e-mail de login: *${emailLogin}*`;
       }
       msg += `\n\nQualquer duvida, estou a disposicao!`;
     }
 
-    const msgEncoded = encodeURIComponent(msg);
-    window.open(`https://wa.me/${numero}?text=${msgEncoded}`, "_blank");
+    abrirWhatsAppTexto(telefone, msg);
     toast.success("WhatsApp aberto!");
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem("zapfacil_admin_session");
+    destruirSessaoAdmin();
     window.location.reload();
   };
 
@@ -2771,7 +2745,7 @@ const handleSalvarNovo = useCallback(
                       <div>
                         <p className="text-[10px] text-gray-400 uppercase font-medium">Vencimento</p>
                         <p className={dialogDetalhe.status === "ATIVO" && diasRestantes(dialogDetalhe.dataVencimento) <= 7 ? "text-amber-600 font-bold" : "text-gray-700"}>
-                          {formatarData(dialogDetalhe.dataVencimento)}
+                          {formatarDataBR(dialogDetalhe.dataVencimento)}
                           {dialogDetalhe.status === "ATIVO" && (
                             <span className="block text-[11px]">
                               {diasRestantes(dialogDetalhe.dataVencimento) > 0
@@ -2791,7 +2765,7 @@ const handleSalvarNovo = useCallback(
                   )}
                   <div>
                     <p className="text-[10px] text-gray-400 uppercase font-medium">Instalacao</p>
-                    <p className="text-gray-700">{formatarData(dialogDetalhe.dataInstalacao)}</p>
+                    <p className="text-gray-700">{formatarDataBR(dialogDetalhe.dataInstalacao)}</p>
                   </div>
                   {dialogDetalhe.taxaInstalacao > 0 && (
                     <div>
@@ -2897,7 +2871,7 @@ const handleSalvarNovo = useCallback(
                     </div>
                     <div className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-2">
                       <span className="text-[10px] text-gray-500">Link de acesso:</span>
-                      <span className="text-[11px] text-gray-300 font-mono truncate flex-1">https://j1ewd51wcs60-d.space-z.ai/</span>
+                      <span className="text-[11px] text-gray-300 font-mono truncate flex-1">{LINK_SISTEMA}</span>
                     </div>
                     {dialogDetalhe.dadosRegistro?.senha ? (
                       <Button
@@ -2907,18 +2881,16 @@ const handleSalvarNovo = useCallback(
                           const senhaCliente = dialogDetalhe.dadosRegistro?.senha || "";
                           const tel = dialogDetalhe.dadosRegistro?.telefone || dialogDetalhe.telefone || "";
                           if (!tel) { toast.error("Sem telefone cadastrado."); return; }
-                          const telLimpo = tel.replace(/\D/g, "");
-                          const numero = telLimpo.startsWith("55") ? telLimpo : "55" + telLimpo;
                           const nomeCliente = dialogDetalhe.dadosRegistro?.usuario || dialogDetalhe.responsavel;
-                          const msg = encodeURIComponent(
+                          abrirWhatsAppTexto(
+                            tel,
                             "Ola " + nomeCliente + "! Aqui e o suporte do ZapFacil Pro.\n\n" +
                             "Segue seus dados de acesso ao sistema:\n\n" +
-                            "Link: https://j1ewd51wcs60-d.space-z.ai/\n" +
+                            "Link: " + LINK_SISTEMA + "\n" +
                             "Login (e-mail): " + emailLogin + "\n" +
                             "Senha: " + senhaCliente + "\n\n" +
                             "Salve esses dados! Qualquer duvida, estou a disposicao."
                           );
-                          window.open("https://wa.me/" + numero + "?text=" + msg, "_blank");
                         }}
                       >
                         <MessageCircle className="h-3.5 w-3.5 mr-1.5" />
@@ -3046,8 +3018,7 @@ export function PainelAdmin() {
     }
 
     // Verifica se ja esta autenticado nesta sessao
-    const session = sessionStorage.getItem("zapfacil_admin_session");
-    if (session === "autenticado") {
+    if (verificarSessaoAdmin()) {
       setEtapa("autenticado");
       return;
     }

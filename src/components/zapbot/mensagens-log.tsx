@@ -24,10 +24,8 @@ import {
   Inbox,
 } from "lucide-react";
 import { toast } from "sonner";
+import { gerarId } from "@/lib/utils-erp";
 
-function gerarId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
 
 export function ZapBotMensagens() {
   const { mensagensLog, limparMensagens, addMensagemLog, incrementarStats, conectado, chatbotAtivo } =

@@ -20,7 +20,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { TrendingUp, Trophy, Users, DollarSign, CalendarDays, Receipt, UserCheck } from "lucide-react";
-import { formatarMoeda, filtrarVendasPorPeriodo } from "@/lib/utils-erp";
+import { dataHojeBR, formatarMoeda, filtrarVendasPorPeriodo } from "@/lib/utils-erp";
 
 const CORES_GRAFICO = [
   "hsl(142, 76%, 36%)",
@@ -115,7 +115,7 @@ export function DashboardGrafico() {
   }, [vendas, despesas]);
 
   const agendamentosHoje = useMemo(() => {
-    const hoje = new Date().toLocaleDateString("pt-BR");
+    const hoje = dataHojeBR();
     return agendamentos.filter((a) => a.data === hoje);
   }, [agendamentos]);
 

@@ -24,6 +24,8 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { gerarId } from "@/lib/utils-erp";
+import { normalizarNumeroBR } from "@/lib/whatsapp";
 
 interface ContatoLista {
   id: string;
@@ -44,9 +46,6 @@ interface Campanha {
   criadaEm: string;
 }
 
-function gerarId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
 
 export function ZapBotDisparo() {
   const [campanhas, setCampanhas] = useState<Campanha[]>([
@@ -109,11 +108,10 @@ export function ZapBotDisparo() {
       toast.error("Preencha nome e telefone");
       return;
     }
-    const telLimpo = novoContatoTel.replace(/\D/g, "");
     const contato: ContatoLista = {
       id: gerarId(),
       nome: novoContatoNome.trim(),
-      telefone: telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`,
+      telefone: normalizarNumeroBR(novoContatoTel),
       selecionado: false,
     };
     setCampanhas(

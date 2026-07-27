@@ -1,28 +1,24 @@
-import { NextResponse } from "next/server";
+import { criarRotaPost } from "@/lib/api";
 
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const { apiUrl, instanceName, apiKey } = body;
-
-    // Em producao:
-    // const res = await fetch(
-    //   `${apiUrl}/instance/fetchQR/${instanceName}`,
-    //   {
-    //     headers: { apikey: apiKey },
-    //   }
-    // );
-    // const data = await res.json();
-
-    return NextResponse.json({
-      qrCode: null,
-      message: "Em producao, o QR Code viria da Evolution API",
-      instance: instanceName,
-    });
-  } catch {
-    return NextResponse.json(
-      { error: "Erro ao gerar QR" },
-      { status: 500 }
-    );
-  }
+interface CorpoQrCode {
+  apiUrl: string;
+  instanceName: string;
+  apiKey: string;
 }
+
+// Em producao:
+// const res = await fetch(
+//   `${apiUrl}/instance/fetchQR/${instanceName}`,
+//   {
+//     headers: { apikey: apiKey },
+//   }
+// );
+// const data = await res.json();
+export const POST = criarRotaPost<CorpoQrCode, unknown>(
+  "Erro ao gerar QR",
+  ({ instanceName }) => ({
+    qrCode: null,
+    message: "Em producao, o QR Code viria da Evolution API",
+    instance: instanceName,
+  })
+);
