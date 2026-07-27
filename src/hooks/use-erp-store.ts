@@ -54,17 +54,20 @@ function carregar<T>(chave: string, padrao: T): T {
   try {
     const item = localStorage.getItem(`${STORAGE_PREFIX}${chave}`);
     return item ? (JSON.parse(item) as T) : padrao;
-  } catch {
+  } catch (e) {
+    console.warn(`Erro ao carregar "${chave}" do localStorage, usando valor padrao:`, e);
     return padrao;
   }
 }
 
-function salvar(chave: string, valor: unknown): void {
-  if (typeof window === "undefined") return;
+function salvar(chave: string, valor: unknown): boolean {
+  if (typeof window === "undefined") return false;
   try {
     localStorage.setItem(`${STORAGE_PREFIX}${chave}`, JSON.stringify(valor));
+    return true;
   } catch (e) {
-    console.error("Erro ao salvar no localStorage:", e);
+    console.error(`Erro ao salvar "${chave}" no localStorage:`, e);
+    return false;
   }
 }
 
@@ -81,7 +84,7 @@ interface ERPState {
 
   // --- Ações Empresa ---
   atualizarEmpresa: (dados: Partial<Empresa>) => void;
-  salvarLogo: (base64: string) => void;
+  salvarLogo: (base64: string) => boolean;
   removerLogo: () => void;
 
   // --- Ações Chave Pix ---
@@ -151,8 +154,9 @@ export const useERPStore = create<ERPState>((set, get) => ({
   },
   salvarLogo: (base64) => {
     const nova = { ...get().empresa, logoBase64: base64 };
-    salvar("empresa", nova);
-    set({ empresa: nova });
+    const ok = salvar("empresa", nova);
+    if (ok) set({ empresa: nova });
+    return ok;
   },
   removerLogo: () => {
     const nova = { ...get().empresa, logoBase64: "" };
@@ -356,31 +360,42 @@ export const useERPStore = create<ERPState>((set, get) => ({
     return JSON.stringify(dados, null, 2);
   },
   importarBackup: (json) => {
+    let dados: DadosBackup;
     try {
-      const dados = JSON.parse(json) as DadosBackup;
-      if (!dados.versao) return false;
-      salvar("empresa", dados.empresa);
-      salvar("chavesPix", dados.chavesPix || []);
-      salvar("servicos", dados.servicos || []);
-      salvar("clientes", dados.clientes || []);
-      salvar("vendas", dados.vendas || []);
-      salvar("agendamentos", dados.agendamentos || []);
-      salvar("despesas", dados.despesas || []);
-      salvar("colaboradores", dados.colaboradores || []);
-      set({
-        empresa: dados.empresa,
-        chavesPix: dados.chavesPix || [],
-        servicos: dados.servicos || [],
-        clientes: dados.clientes || [],
-        vendas: dados.vendas || [],
-        agendamentos: dados.agendamentos || [],
-        despesas: dados.despesas || [],
-        colaboradores: dados.colaboradores || [],
-      });
-      return true;
-    } catch {
+      dados = JSON.parse(json) as DadosBackup;
+    } catch (e) {
+      console.error("Erro ao ler o arquivo de backup (JSON invalido):", e);
       return false;
     }
+    if (!dados.versao) {
+      console.error("Backup invalido: campo 'versao' ausente.");
+      return false;
+    }
+    const persistencias = [
+      salvar("empresa", dados.empresa),
+      salvar("chavesPix", dados.chavesPix || []),
+      salvar("servicos", dados.servicos || []),
+      salvar("clientes", dados.clientes || []),
+      salvar("vendas", dados.vendas || []),
+      salvar("agendamentos", dados.agendamentos || []),
+      salvar("despesas", dados.despesas || []),
+      salvar("colaboradores", dados.colaboradores || []),
+    ];
+    if (persistencias.some((ok) => !ok)) {
+      console.error("Falha ao persistir o backup no localStorage.");
+      return false;
+    }
+    set({
+      empresa: dados.empresa,
+      chavesPix: dados.chavesPix || [],
+      servicos: dados.servicos || [],
+      clientes: dados.clientes || [],
+      vendas: dados.vendas || [],
+      agendamentos: dados.agendamentos || [],
+      despesas: dados.despesas || [],
+      colaboradores: dados.colaboradores || [],
+    });
+    return true;
   },
   obterChavePixAtiva: () => {
     return get().chavesPix.find((c) => c.ativa);

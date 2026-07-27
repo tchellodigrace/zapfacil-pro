@@ -230,7 +230,8 @@ async function gerarImagemMensagem(textoMensagem: string): Promise<Blob | null> 
     return new Promise((resolve) => {
       canvas.toBlob((blob) => resolve(blob), "image/png", 1.0);
     });
-  } catch {
+  } catch (e) {
+    console.warn("Falha ao gerar a imagem da mensagem, usando fallback de texto:", e);
     return null;
   }
 }
@@ -282,8 +283,8 @@ export async function abrirWhatsApp(telefone: string, mensagem: string): Promise
       await navigator.clipboard.writeText(mensagem);
       window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`, "_blank");
       return "imagem_baixada";
-    } catch {
-      // Falha no clipboard/download — segue para texto puro
+    } catch (e) {
+      console.warn("Falha ao baixar imagem / copiar texto, usando fallback de texto puro:", e);
     }
   }
 
@@ -320,8 +321,8 @@ export async function compartilharWhatsApp(mensagem: string): Promise<ResultadoW
       await navigator.clipboard.writeText(mensagem);
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`, "_blank");
       return "imagem_baixada";
-    } catch {
-      // segue
+    } catch (e) {
+      console.warn("Falha ao baixar imagem / copiar texto, usando fallback de texto puro:", e);
     }
   }
 

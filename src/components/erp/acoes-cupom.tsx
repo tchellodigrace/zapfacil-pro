@@ -32,7 +32,10 @@ export function AcoesCupom({ vendaAtual }: AcoesCupomProps) {
     try {
       const canvas = await cupomRef.current.capturarImagem();
       canvas.toBlob(async (blob) => {
-        if (!blob) return;
+        if (!blob) {
+          toast.error("Erro ao gerar imagem do comprovante.");
+          return;
+        }
         const file = new File([blob], "comprovante.png", { type: "image/png" });
         let legenda = "";
         if (chavePixAtual) {
@@ -54,7 +57,8 @@ export function AcoesCupom({ vendaAtual }: AcoesCupomProps) {
                 "_blank"
               );
             }
-          } catch {
+          } catch (err) {
+            console.warn("Falha ao copiar imagem, baixando o comprovante:", err);
             const link = document.createElement("a");
             link.download = "comprovante.png";
             link.href = canvas.toDataURL();
@@ -63,6 +67,7 @@ export function AcoesCupom({ vendaAtual }: AcoesCupomProps) {
         }
       }, "image/png");
     } catch (err) {
+      console.error("Erro ao gerar imagem do comprovante:", err);
       toast.error("Erro ao gerar imagem do comprovante.");
     }
   };
@@ -71,14 +76,22 @@ export function AcoesCupom({ vendaAtual }: AcoesCupomProps) {
     if (!chavePixAtual) return;
     navigator.clipboard
       .writeText(obterChavePixLimpa(chavePixAtual))
-      .then(() => toast.success("Chave Pix copiada!"));
+      .then(() => toast.success("Chave Pix copiada!"))
+      .catch((err) => {
+        console.error("Erro ao copiar chave Pix:", err);
+        toast.error("Não foi possível copiar a chave Pix.");
+      });
   };
 
   const handleCopiarLink = () => {
     if (!linkPagamento) return;
     navigator.clipboard
       .writeText(linkPagamento)
-      .then(() => toast.success("Link de cobrança copiado!"));
+      .then(() => toast.success("Link de cobrança copiado!"))
+      .catch((err) => {
+        console.error("Erro ao copiar link de cobrança:", err);
+        toast.error("Não foi possível copiar o link de cobrança.");
+      });
   };
 
   const handleImprimir = async () => {

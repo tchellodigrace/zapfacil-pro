@@ -19,7 +19,8 @@ export async function POST(request: Request) {
       message: "Em producao, o QR Code viria da Evolution API",
       instance: instanceName,
     });
-  } catch {
+  } catch (error) {
+    console.error("Erro ao gerar QR Code do ZapBot:", error);
     return NextResponse.json(
       { error: "Erro ao gerar QR" },
       { status: 500 }

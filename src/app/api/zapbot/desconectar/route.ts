@@ -15,7 +15,8 @@ export async function POST(request: Request) {
       disconnected: true,
       message: "Desconectado com sucesso",
     });
-  } catch {
+  } catch (error) {
+    console.error("Erro ao desconectar do ZapBot:", error);
     return NextResponse.json(
       { error: "Erro ao desconectar" },
       { status: 500 }

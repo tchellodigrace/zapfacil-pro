@@ -10,17 +10,20 @@ function carregar<T>(chave: string, padrao: T): T {
   try {
     const item = localStorage.getItem(`${ADMIN_PREFIX}${chave}`);
     return item ? (JSON.parse(item) as T) : padrao;
-  } catch {
+  } catch (e) {
+    console.warn(`Erro ao carregar "${chave}" do localStorage (admin), usando valor padrao:`, e);
     return padrao;
   }
 }
 
-function salvar(chave: string, valor: unknown): void {
-  if (typeof window === "undefined") return;
+function salvar(chave: string, valor: unknown): boolean {
+  if (typeof window === "undefined") return false;
   try {
     localStorage.setItem(`${ADMIN_PREFIX}${chave}`, JSON.stringify(valor));
+    return true;
   } catch (e) {
-    console.error("Erro ao salvar:", e);
+    console.error(`Erro ao salvar "${chave}" no localStorage (admin):`, e);
+    return false;
   }
 }
 
@@ -189,7 +192,9 @@ function carregarCredenciais(): { usuario: string; senha: string } {
         return parsed;
       }
     }
-  } catch { /* ignora erro */ }
+  } catch (e) {
+    console.warn("Erro ao carregar credenciais admin, restaurando padrao:", e);
+  }
   // Se não existe ou é inválido, salva o padrão e retorna
   salvar("credenciais", CREDENCIAIS_PADRAO);
   return CREDENCIAIS_PADRAO;

@@ -99,7 +99,8 @@ function carregarNomeLogin(): string {
     if (!item) return "";
     const cred = JSON.parse(item);
     return cred?.nomeResponsavel || "";
-  } catch {
+  } catch (e) {
+    console.warn("Erro ao ler nome do usuario logado:", e);
     return "";
   }
 }

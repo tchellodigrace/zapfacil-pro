@@ -26,7 +26,8 @@ export async function POST(request: Request) {
       number: numero,
       message: "Mensagem enviada (modo demonstracao)",
     });
-  } catch {
+  } catch (error) {
+    console.error("Erro ao enviar mensagem pelo ZapBot:", error);
     return NextResponse.json(
       { error: "Erro ao enviar" },
       { status: 500 }
