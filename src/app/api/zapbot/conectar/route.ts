@@ -17,7 +17,8 @@ export async function POST(request: Request) {
       instance: instanceName,
       message: "Conectado com sucesso (modo demonstracao)",
     });
-  } catch {
+  } catch (error) {
+    console.error("Erro ao conectar ao ZapBot:", error);
     return NextResponse.json(
       { error: "Erro ao conectar" },
       { status: 500 }

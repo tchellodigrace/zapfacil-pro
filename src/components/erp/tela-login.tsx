@@ -39,14 +39,21 @@ function carregarCredenciais(): Credenciais | null {
   try {
     const item = localStorage.getItem(AUTH_KEY);
     return item ? (JSON.parse(item) as Credenciais) : null;
-  } catch {
+  } catch (e) {
+    console.warn("Erro ao carregar credenciais salvas:", e);
     return null;
   }
 }
 
-function salvarCredenciais(cred: Credenciais): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(AUTH_KEY, JSON.stringify(cred));
+function salvarCredenciais(cred: Credenciais): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    localStorage.setItem(AUTH_KEY, JSON.stringify(cred));
+    return true;
+  } catch (e) {
+    console.error("Erro ao salvar credenciais:", e);
+    return false;
+  }
 }
 
 function criarSessao(): void {
@@ -120,7 +127,10 @@ export function TelaLogin({ onAutenticado }: { onAutenticado: () => void }) {
       nomeResponsavel: nomeResponsavel.trim(),
       telefone: telefone.trim(),
     };
-    salvarCredenciais(cred);
+    if (!salvarCredenciais(cred)) {
+      toast.error("Não foi possível salvar seus dados. O armazenamento pode estar cheio.");
+      return;
+    }
     criarSessao();
 
     // Salvar registro do cliente no localStorage (visivel pelo admin)

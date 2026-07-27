@@ -104,7 +104,8 @@ function SecaoConexao() {
         toast.dismiss();
         toast.error("Erro ao conectar. Verifique os dados.");
       }
-    } catch {
+    } catch (e) {
+      console.warn("Falha ao conectar a Evolution API, ativando modo demonstracao:", e);
       // Demo mode - conexao simulada
       toast.dismiss();
       setConectado(true);
@@ -118,7 +119,9 @@ function SecaoConexao() {
         `${apiUrl}/instance/logout/${instanceName}?apikey=${apiKey}`,
         { method: "DELETE" }
       );
-    } catch { /* demo */ }
+    } catch (e) {
+      console.warn("Falha ao desconectar da Evolution API (modo demonstracao):", e);
+    }
     setConectado(false);
     toast.info("WhatsApp desconectado.");
   };

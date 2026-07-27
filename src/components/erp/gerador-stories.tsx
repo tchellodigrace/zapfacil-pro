@@ -37,7 +37,8 @@ function obterEmailCliente(): string {
     if (!item) return "";
     const cred = JSON.parse(item);
     return cred?.email || "";
-  } catch {
+  } catch (e) {
+    console.warn("Erro ao ler credenciais do cliente:", e);
     return "";
   }
 }
@@ -110,7 +111,9 @@ export function GeradorStories() {
           setLimiteAlcancado(data.usadas >= data.limite);
         }
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.warn("Nao foi possivel carregar a cota de stories:", err);
+      });
   }, [emailCliente]);
 
   const negocioFinal = tipoNegocio === "Outro" ? outroTipo : tipoNegocio;

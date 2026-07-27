@@ -300,7 +300,8 @@ export const useZapBotProStore = create<ZapBotProState>()(
               qrCodeBase64: null,
             });
           }
-        } catch {
+        } catch (e) {
+          console.warn("Falha ao conectar a Evolution API, ativando modo demonstracao:", e);
           // Modo demonstracao: simula conexao apos 3s
           await new Promise((resolve) => setTimeout(resolve, 3000));
           set({

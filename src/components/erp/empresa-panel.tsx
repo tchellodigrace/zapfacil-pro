@@ -62,8 +62,15 @@ export function EmpresaPanel() {
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0, w, h);
         const base64 = canvas.toDataURL("image/png", 1.0);
-        salvarLogo(base64);
-        toast.success("Logo salva com sucesso!");
+        const salvou = salvarLogo(base64);
+        if (salvou) {
+          toast.success("Logo salva com sucesso!");
+        } else {
+          toast.error("Nao foi possivel salvar a logo. O armazenamento pode estar cheio.");
+        }
+      };
+      img.onerror = () => {
+        toast.error("Nao foi possivel ler a imagem selecionada.");
       };
       img.src = URL.createObjectURL(file);
     },
@@ -117,6 +124,9 @@ export function EmpresaPanel() {
         } else {
           toast.error("Arquivo de backup inválido.");
         }
+      };
+      reader.onerror = () => {
+        toast.error("Não foi possível ler o arquivo de backup.");
       };
       reader.readAsText(file);
       e.target.value = "";
