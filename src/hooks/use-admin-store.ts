@@ -2,27 +2,20 @@
 // ZapFácil Pro - Admin Store (Controle de Sistemas Vendidos + Cobranças)
 // ============================================
 import { create } from "zustand";
+import {
+  CHAVES_FEATURES,
+  CHAVE_SESSAO_ADMIN,
+  PREFIXO_ADMIN,
+  criarArmazenamento,
+  criarPersistidor,
+  criarSessao,
+  encerrarSessao,
+  salvarFlag,
+  sessaoAtiva,
+} from "@/lib/storage";
+import { gerarId } from "@/lib/utils-erp";
 
-const ADMIN_PREFIX = "zapfacil_admin_";
-
-function carregar<T>(chave: string, padrao: T): T {
-  if (typeof window === "undefined") return padrao;
-  try {
-    const item = localStorage.getItem(`${ADMIN_PREFIX}${chave}`);
-    return item ? (JSON.parse(item) as T) : padrao;
-  } catch {
-    return padrao;
-  }
-}
-
-function salvar(chave: string, valor: unknown): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(`${ADMIN_PREFIX}${chave}`, JSON.stringify(valor));
-  } catch (e) {
-    console.error("Erro ao salvar:", e);
-  }
-}
+const { carregar, salvar } = criarArmazenamento(PREFIXO_ADMIN);
 
 // === Tipos de Sistema ===
 export type StatusSistema = "ATIVO" | "EXPIRADO" | "CANCELADO" | "TRIAL";
@@ -181,28 +174,38 @@ const CREDENCIAIS_PADRAO = { usuario: "admin", senha: "zapfacil123" };
 
 function carregarCredenciais(): { usuario: string; senha: string } {
   if (typeof window === "undefined") return CREDENCIAIS_PADRAO;
-  try {
-    const item = localStorage.getItem(`${ADMIN_PREFIX}credenciais`);
-    if (item) {
-      const parsed = JSON.parse(item);
-      if (parsed && typeof parsed.usuario === "string" && typeof parsed.senha === "string") {
-        return parsed;
-      }
-    }
-  } catch { /* ignora erro */ }
+  const parsed = carregar<{ usuario?: unknown; senha?: unknown } | null>("credenciais", null);
+  if (parsed && typeof parsed.usuario === "string" && typeof parsed.senha === "string") {
+    return { usuario: parsed.usuario, senha: parsed.senha };
+  }
   // Se não existe ou é inválido, salva o padrão e retorna
   salvar("credenciais", CREDENCIAIS_PADRAO);
   return CREDENCIAIS_PADRAO;
 }
 
+// === Estado persistido no localStorage ===
+function carregarDadosPersistidos() {
+  return {
+    emailRecuperacao: carregar<string>("email_recuperacao", ""),
+    primeiroAcesso: carregar<boolean>("primeiro_acesso", false),
+    dadosGestor: carregar<{ nome: string; email: string; telefone: string } | null>(
+      "dados_gestor",
+      null
+    ),
+    sistemas: migrarSistemas(carregar<SistemaCliente[]>("sistemas", [])),
+    cobrancas: atualizarAtrasados(carregar<Cobranca[]>("cobrancas", [])),
+    pedidosRecuperacao: carregar<PedidoRecuperacao[]>("pedidos_recuperacao", []),
+  };
+}
+
+// Grava a chave no localStorage e atualiza o estado da store.
+const persistir = criarPersistidor<AdminState>(salvar, (parcial) =>
+  useAdminStore.setState(parcial)
+);
+
 export const useAdminStore = create<AdminState>((set, get) => ({
   adminCredenciais: carregarCredenciais(),
-  emailRecuperacao: carregar<string>("email_recuperacao", ""),
-  primeiroAcesso: carregar<boolean>("primeiro_acesso", false),
-  dadosGestor: carregar<{ nome: string; email: string; telefone: string } | null>("dados_gestor", null),
-  sistemas: migrarSistemas(carregar<SistemaCliente[]>("sistemas", [])),
-  cobrancas: atualizarAtrasados(carregar<Cobranca[]>("cobrancas", [])),
-  pedidosRecuperacao: carregar<PedidoRecuperacao[]>("pedidos_recuperacao", []),
+  ...carregarDadosPersistidos(),
 
   // === Sistemas ===
   configurarAdmin: (usuario, senha) => {
@@ -260,15 +263,14 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       valorAquisicao: dados.valorAquisicao ?? 0,
       taxaInstalacao: dados.taxaInstalacao ?? 0,
       zapbotAtivo: dados.zapbotAtivo ?? false,
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: gerarId(),
       criadoEm: new Date().toISOString(),
     };
     const novaLista = [sistema, ...get().sistemas];
-    salvar("sistemas", novaLista);
-    set({ sistemas: novaLista });
+    persistir("sistemas", novaLista);
     // Atualizar flag global do ZapBot
     if (sistema.zapbotAtivo) {
-      try { localStorage.setItem("zapfacil_zapbot_habilitado", "true"); } catch { /* ignora */ }
+      salvarFlag(CHAVES_FEATURES.zapbot, true);
     }
   },
 
@@ -276,13 +278,10 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     const novaLista = get().sistemas.map((s) =>
       s.id === id ? { ...s, ...dados } : s
     );
-    salvar("sistemas", novaLista);
-    set({ sistemas: novaLista });
+    persistir("sistemas", novaLista);
     // Atualizar flag global do ZapBot para o painel do cliente
     if ("zapbotAtivo" in dados) {
-      try {
-        localStorage.setItem("zapfacil_zapbot_habilitado", String(dados.zapbotAtivo));
-      } catch { /* ignora */ }
+      salvarFlag(CHAVES_FEATURES.zapbot, Boolean(dados.zapbotAtivo));
     }
   },
 
@@ -298,8 +297,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     const novaLista = get().sistemas.map((s) =>
       s.id === id ? { ...s, status } : s
     );
-    salvar("sistemas", novaLista);
-    set({ sistemas: novaLista });
+    persistir("sistemas", novaLista);
   },
 
   salvarRegistroCliente: (dados) => {
@@ -321,11 +319,10 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       return s;
     });
     if (atualizado) {
-      salvar("sistemas", novaLista);
-      set({ sistemas: novaLista });
+      persistir("sistemas", novaLista);
     } else {
       const novo: SistemaCliente = {
-        id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        id: gerarId(),
         empresa: dados.nomeEmpresa,
         responsavel: dados.usuario,
         telefone: dados.telefone,
@@ -345,8 +342,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         dadosRegistro: dados,
       };
       const listaComNovo = [novo, ...get().sistemas];
-      salvar("sistemas", listaComNovo);
-      set({ sistemas: listaComNovo });
+      persistir("sistemas", listaComNovo);
     }
   },
 
@@ -354,26 +350,23 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   adicionarCobranca: (dados) => {
     const cobranca: Cobranca = {
       ...dados,
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: gerarId(),
       criadoEm: new Date().toISOString(),
     };
     const novaLista = [cobranca, ...get().cobrancas];
-    salvar("cobrancas", novaLista);
-    set({ cobrancas: novaLista });
+    persistir("cobrancas", novaLista);
   },
 
   editarCobranca: (id, dados) => {
     const novaLista = get().cobrancas.map((c) =>
       c.id === id ? { ...c, ...dados } : c
     );
-    salvar("cobrancas", novaLista);
-    set({ cobrancas: novaLista });
+    persistir("cobrancas", novaLista);
   },
 
   removerCobranca: (id) => {
     const novaLista = get().cobrancas.filter((c) => c.id !== id);
-    salvar("cobrancas", novaLista);
-    set({ cobrancas: novaLista });
+    persistir("cobrancas", novaLista);
   },
 
   registrarPagamento: (id, dataPagamento, formaPagamento) => {
@@ -382,8 +375,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         ? { ...c, status: "PAGO" as StatusCobranca, dataPagamento, formaPagamento }
         : c
     );
-    salvar("cobrancas", novaLista);
-    set({ cobrancas: novaLista });
+    persistir("cobrancas", novaLista);
   },
 
   cancelarCobranca: (id) => {
@@ -392,8 +384,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         ? { ...c, status: "CANCELADO" as StatusCobranca }
         : c
     );
-    salvar("cobrancas", novaLista);
-    set({ cobrancas: novaLista });
+    persistir("cobrancas", novaLista);
   },
 
   gerarCobrancaMensal: (sistemaId) => {
@@ -418,7 +409,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     });
 
     const cobranca: Cobranca = {
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: gerarId(),
       sistemaId: sistema.id,
       sistemaNome: sistema.empresa,
       tipo: "MENSALIDADE",
@@ -433,8 +424,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     };
 
     const novaLista = [cobranca, ...get().cobrancas];
-    salvar("cobrancas", novaLista);
-    set({ cobrancas: novaLista });
+    persistir("cobrancas", novaLista);
   },
 
   gerarCobrancaAquisicao: (sistemaId) => {
@@ -446,7 +436,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     vencDaqui30.setDate(vencDaqui30.getDate() + 30);
 
     const cobranca: Cobranca = {
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: gerarId(),
       sistemaId: sistema.id,
       sistemaNome: sistema.empresa,
       tipo: "AQUISICAO",
@@ -461,8 +451,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     };
 
     const novaLista = [cobranca, ...get().cobrancas];
-    salvar("cobrancas", novaLista);
-    set({ cobrancas: novaLista });
+    persistir("cobrancas", novaLista);
   },
 
   getCobrancasBySistema: (sistemaId) => {
@@ -472,7 +461,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   // === Recuperação de Senha ===
   criarPedidoRecuperacao: (email, telefone) => {
     const pedido: PedidoRecuperacao = {
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: gerarId(),
       email: email.trim().toLowerCase(),
       telefoneSolicitado: telefone.trim(),
       dataPedido: new Date().toISOString(),
@@ -503,33 +492,21 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   recarregarDados: () => {
-    set({
-      emailRecuperacao: carregar<string>("email_recuperacao", ""),
-      primeiroAcesso: carregar<boolean>("primeiro_acesso", false),
-      dadosGestor: carregar<{ nome: string; email: string; telefone: string } | null>("dados_gestor", null),
-      sistemas: migrarSistemas(carregar<SistemaCliente[]>("sistemas", [])),
-      cobrancas: atualizarAtrasados(carregar<Cobranca[]>("cobrancas", [])),
-      pedidosRecuperacao: carregar<PedidoRecuperacao[]>("pedidos_recuperacao", []),
-    });
+    set(carregarDadosPersistidos());
   },
 }));
 
 // === Sessão admin ===
-const ADMIN_SESSION = "zapfacil_admin_session";
-
 export function criarSessaoAdmin(): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.setItem(ADMIN_SESSION, "autenticado");
+  criarSessao(CHAVE_SESSAO_ADMIN);
 }
 
 export function verificarSessaoAdmin(): boolean {
-  if (typeof window === "undefined") return false;
-  return sessionStorage.getItem(ADMIN_SESSION) === "autenticado";
+  return sessaoAtiva(CHAVE_SESSAO_ADMIN);
 }
 
 export function destruirSessaoAdmin(): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.removeItem(ADMIN_SESSION);
+  encerrarSessao(CHAVE_SESSAO_ADMIN);
 }
 
 // === Constantes ===

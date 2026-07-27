@@ -18,6 +18,8 @@ import {
   Save,
 } from "lucide-react";
 import { toast } from "sonner";
+import { gerarId } from "@/lib/utils-erp";
+import { normalizarNumeroBR } from "@/lib/whatsapp";
 
 // =============================================
 // Tipos
@@ -56,9 +58,6 @@ interface Lead {
   atualizadoEm: string;
 }
 
-function gerarId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
 
 const TAGS_PREDEFINIDAS = [
   "Quente",
@@ -139,11 +138,10 @@ export function FunilLeads() {
       toast.error("Nome e telefone sao obrigatorios");
       return;
     }
-    const telLimpo = novoTelefone.replace(/\D/g, "");
     const lead: Lead = {
       id: gerarId(),
       nome: novoNome.trim(),
-      telefone: telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`,
+      telefone: normalizarNumeroBR(novoTelefone),
       email: novoEmail.trim(),
       empresa: novoEmpresa.trim(),
       etapa: "novo_lead",

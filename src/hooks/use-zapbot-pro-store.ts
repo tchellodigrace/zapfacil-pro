@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { gerarId } from "@/lib/utils-erp";
 
 // =============================================
 // Types
@@ -93,9 +94,6 @@ interface ZapBotProState {
   desconectar: () => void;
 }
 
-function gerarId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
 
 export const useZapBotProStore = create<ZapBotProState>()(
   persist(

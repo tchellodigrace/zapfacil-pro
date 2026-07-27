@@ -27,19 +27,10 @@ import {
   Wand2,
   AlertTriangle,
 } from "lucide-react";
-
-const AUTH_KEY = "zapfacil_auth";
+import { carregarCredenciais } from "@/lib/auth-local";
 
 function obterEmailCliente(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    const item = localStorage.getItem(AUTH_KEY);
-    if (!item) return "";
-    const cred = JSON.parse(item);
-    return cred?.email || "";
-  } catch {
-    return "";
-  }
+  return carregarCredenciais()?.email || "";
 }
 
 const TIPOS_NEGOCIO = [

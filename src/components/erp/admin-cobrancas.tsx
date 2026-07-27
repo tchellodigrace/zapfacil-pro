@@ -49,32 +49,14 @@ import {
   Send,
   FileText,
 } from "lucide-react";
-import { abrirWhatsApp } from "@/lib/utils-erp";
+import { diasRestantes, formatarDataBR, formatarMoeda } from "@/lib/utils-erp";
+import { abrirWhatsApp, notificarEnvioWhatsApp } from "@/lib/whatsapp";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-
-function formatarMoeda(valor: number) {
-  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarData(data: string) {
-  if (!data) return "";
-  const partes = data.split("-");
-  if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
-  return data;
-}
-
-function diasRestantes(vencimento: string): number {
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  const venc = new Date(vencimento + "T00:00:00");
-  const diff = venc.getTime() - hoje.getTime();
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
-}
 
 // =============================================
 // FORMULÁRIO DE COBRANÇA
@@ -311,7 +293,7 @@ function FormularioPagamento({
         <p className="text-sm font-semibold text-gray-900">{cobranca.sistemaNome}</p>
         <p className="text-xs text-gray-500">{cobranca.descricao}</p>
         <div className="flex items-center justify-between pt-1">
-          <span className="text-xs text-gray-400">Vencimento: {formatarData(cobranca.dataVencimento)}</span>
+          <span className="text-xs text-gray-400">Vencimento: {formatarDataBR(cobranca.dataVencimento)}</span>
           <span className="text-lg font-black text-emerald-600">{formatarMoeda(cobranca.valor)}</span>
         </div>
       </div>
@@ -497,12 +479,13 @@ export function PainelCobranças() {
       `Gostariamos de lhe lembrar sobre a cobranca:\n\n` +
       `*${cobranca.descricao}*\n` +
       `Valor: ${formatarMoeda(cobranca.valor)}\n` +
-      `Vencimento: ${formatarData(cobranca.dataVencimento)}\n\n` +
+      `Vencimento: ${formatarDataBR(cobranca.dataVencimento)}\n\n` +
       `Por favor, entre em contato para confirmar o pagamento. Estamos a disposicao!`;
     const resultado = await abrirWhatsApp(sistema.telefone, msg);
-    if (resultado === "imagem_enviada") toast.success("Lembrete com logomarca enviado!");
-    else if (resultado === "imagem_baixada") toast.success("Imagem baixada! Anexe no WhatsApp com a mensagem copiada.");
-    else toast.success("Lembrete aberto no WhatsApp!");
+    notificarEnvioWhatsApp(resultado, {
+      imagemEnviada: "Lembrete com logomarca enviado!",
+      textoApenas: "Lembrete aberto no WhatsApp!",
+    });
   };
 
   // Cobranças do sistema selecionado para histórico
@@ -686,7 +669,7 @@ export function PainelCobranças() {
                     <Badge className="text-[10px] bg-gray-100 text-gray-500">
                       {tp.label}
                     </Badge>
-                    <span>Vence: {formatarData(c.dataVencimento)}</span>
+                    <span>Vence: {formatarDataBR(c.dataVencimento)}</span>
                     {c.status === "PENDENTE" && (
                       <span className={dias <= 3 ? "text-amber-600 font-semibold" : "text-gray-400"}>
                         {dias}d
@@ -786,7 +769,7 @@ export function PainelCobranças() {
                         </span>
                       </td>
                       <td className="py-3 px-4 text-gray-600 text-xs whitespace-nowrap">
-                        {formatarData(c.dataVencimento)}
+                        {formatarDataBR(c.dataVencimento)}
                         {c.status === "PENDENTE" && (
                           <span
                             className={`block text-[10px] ${dias <= 3 ? "text-amber-600 font-semibold" : "text-gray-400"}`}
@@ -812,7 +795,7 @@ export function PainelCobranças() {
                         {c.status === "PAGO" && c.dataPagamento ? (
                           <div>
                             <p className="text-gray-600">
-                              {formatarData(c.dataPagamento)}
+                              {formatarDataBR(c.dataPagamento)}
                             </p>
                             {formaInfo && (
                               <p className="text-[10px] text-gray-400">
@@ -1091,10 +1074,10 @@ export function PainelCobranças() {
                           {c.descricao}
                         </p>
                         <p className="text-[10px] text-gray-400">
-                          Vence: {formatarData(c.dataVencimento)}
+                          Vence: {formatarDataBR(c.dataVencimento)}
                           {c.dataPagamento && (
                             <span className="text-emerald-600 ml-2">
-                              Pago: {formatarData(c.dataPagamento)}
+                              Pago: {formatarDataBR(c.dataPagamento)}
                             </span>
                           )}
                           {c.formaPagamento && (

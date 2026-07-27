@@ -45,7 +45,7 @@ import { PainelAgendamento } from "@/components/erp/painel-agendamento";
 import { PainelDespesas } from "@/components/erp/painel-despesas";
 import { PainelColaboradores } from "@/components/erp/painel-colaboradores";
 import { InicializadorLogo } from "@/components/erp/inicializador-logo";
-import { TelaLogin, destruirSessao } from "@/components/erp/tela-login";
+import { TelaLogin } from "@/components/erp/tela-login";
 import { ZapBotConexao } from "@/components/zapbot/conexao";
 import { ZapBotChatbot } from "@/components/zapbot/chatbot-config";
 import { ZapBotMensagens } from "@/components/zapbot/mensagens-log";
@@ -54,54 +54,12 @@ import { ZapBotDisparo } from "@/components/zapbot/disparo-massa";
 import { ZapBotFluxos } from "@/components/zapbot/fluxos-automacao";
 import { FunilLeads } from "@/components/crm/funil-leads";
 
+import { CHAVES_FEATURES, carregarFlag } from "@/lib/storage";
+import { carregarCredenciais, destruirSessao, verificarSessao } from "@/lib/auth-local";
 import type { Venda } from "@/types";
 
-const SESSION_KEY = "zapfacil_session";
-const ZAPBOT_KEY = "zapfacil_zapbot_habilitado";
-const DISPARO_KEY = "zapfacil_disparo_habilitado";
-const FUNIL_KEY = "zapfacil_funil_habilitado";
-const FLUXOS_KEY = "zapfacil_fluxos_habilitado";
-
-function verificarSessao(): boolean {
-  if (typeof window === "undefined") return false;
-  return sessionStorage.getItem(SESSION_KEY) === "autenticado";
-}
-
-function verificarFeatureHabilitada(key: string): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const item = localStorage.getItem(key);
-    return item === "true";
-  } catch {
-    return false;
-  }
-}
-
-function verificarZapBotHabilitado(): boolean {
-  return verificarFeatureHabilitada(ZAPBOT_KEY);
-}
-function verificarDisparoHabilitado(): boolean {
-  return verificarFeatureHabilitada(DISPARO_KEY);
-}
-function verificarFunilHabilitado(): boolean {
-  return verificarFeatureHabilitada(FUNIL_KEY);
-}
-function verificarFluxosHabilitado(): boolean {
-  return verificarFeatureHabilitada(FLUXOS_KEY);
-}
-
-const AUTH_KEY = "zapfacil_auth";
-
 function carregarNomeLogin(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    const item = localStorage.getItem(AUTH_KEY);
-    if (!item) return "";
-    const cred = JSON.parse(item);
-    return cred?.nomeResponsavel || "";
-  } catch {
-    return "";
-  }
+  return carregarCredenciais()?.nomeResponsavel || "";
 }
 
 export default function ZapFacilPage() {
@@ -122,17 +80,15 @@ export default function ZapFacilPage() {
       setNomeLogin(carregarNomeLogin());
     }
     // Verificar features habilitadas pelo admin
-    setZapBotHabilitado(verificarZapBotHabilitado());
-    setDisparoHabilitado(verificarDisparoHabilitado());
-    setFunilHabilitado(verificarFunilHabilitado());
-    setFluxosHabilitado(verificarFluxosHabilitado());
+    const sincronizarFeatures = () => {
+      setZapBotHabilitado(carregarFlag(CHAVES_FEATURES.zapbot));
+      setDisparoHabilitado(carregarFlag(CHAVES_FEATURES.disparo));
+      setFunilHabilitado(carregarFlag(CHAVES_FEATURES.funil));
+      setFluxosHabilitado(carregarFlag(CHAVES_FEATURES.fluxos));
+    };
+    sincronizarFeatures();
     // Escutar mudancas no localStorage (admin pode ativar/desativar)
-    const interval = setInterval(() => {
-      setZapBotHabilitado(verificarZapBotHabilitado());
-      setDisparoHabilitado(verificarDisparoHabilitado());
-      setFunilHabilitado(verificarFunilHabilitado());
-      setFluxosHabilitado(verificarFluxosHabilitado());
-    }, 2000);
+    const interval = setInterval(sincronizarFeatures, 2000);
     return () => clearInterval(interval);
   }, []);
 

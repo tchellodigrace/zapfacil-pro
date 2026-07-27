@@ -28,7 +28,7 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
-import { formatarMoeda, gerarId, filtrarVendasPorPeriodo } from "@/lib/utils-erp";
+import { formatarDataBR, formatarMoeda, gerarId, filtrarVendasPorPeriodo } from "@/lib/utils-erp";
 import type { Despesa, CategoriaDespesa } from "@/types";
 import { CATEGORIAS_DESPESA } from "@/types";
 
@@ -113,9 +113,7 @@ export function PainelDespesas() {
       return;
     }
 
-    const dataFormatada = data.includes("/")
-      ? data
-      : new Date(data + "T12:00:00").toLocaleDateString("pt-BR");
+    const dataFormatada = formatarDataBR(data);
 
     const despesa: Despesa = {
       id: gerarId(),

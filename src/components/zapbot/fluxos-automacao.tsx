@@ -28,6 +28,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { gerarId } from "@/lib/utils-erp";
 
 // =============================================
 // Tipos
@@ -62,9 +63,6 @@ interface Fluxo {
   atualizadoEm: string;
 }
 
-function gerarId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
 
 const TRIGGER_LABELS: Record<CondicaoTrigger, string> = {
   palavra_chave: "Palavra-chave",

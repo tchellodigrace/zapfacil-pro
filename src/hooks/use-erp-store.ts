@@ -14,8 +14,9 @@ import type {
   Colaborador,
   StatusAgendamento,
 } from "@/types";
+import { criarArmazenamento, criarPersistidor, PREFIXO_APP } from "@/lib/storage";
+import { gerarId } from "@/lib/utils-erp";
 
-const STORAGE_PREFIX = "zapfacil_";
 const DEFAULT_LOGO_URL = "/logo.png";
 
 // Cache da logo padrão em base64
@@ -49,24 +50,7 @@ async function obterLogoDefault(): Promise<string> {
   }
 }
 
-function carregar<T>(chave: string, padrao: T): T {
-  if (typeof window === "undefined") return padrao;
-  try {
-    const item = localStorage.getItem(`${STORAGE_PREFIX}${chave}`);
-    return item ? (JSON.parse(item) as T) : padrao;
-  } catch {
-    return padrao;
-  }
-}
-
-function salvar(chave: string, valor: unknown): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(`${STORAGE_PREFIX}${chave}`, JSON.stringify(valor));
-  } catch (e) {
-    console.error("Erro ao salvar no localStorage:", e);
-  }
-}
+const { carregar, salvar } = criarArmazenamento(PREFIXO_APP);
 
 interface ERPState {
   // --- Dados ---
@@ -127,6 +111,11 @@ interface ERPState {
   inicializarLogoPadrao: () => Promise<void>;
 }
 
+// Grava a chave no localStorage e atualiza o estado da store.
+const persistir = criarPersistidor<ERPState>(salvar, (parcial) =>
+  useERPStore.setState(parcial)
+);
+
 export const useERPStore = create<ERPState>((set, get) => ({
   empresa: carregar<Empresa>("empresa", {
     nome: "",
@@ -146,32 +135,28 @@ export const useERPStore = create<ERPState>((set, get) => ({
   // --- Empresa ---
   atualizarEmpresa: (dados) => {
     const nova = { ...get().empresa, ...dados };
-    salvar("empresa", nova);
-    set({ empresa: nova });
+    persistir("empresa", nova);
   },
   salvarLogo: (base64) => {
     const nova = { ...get().empresa, logoBase64: base64 };
-    salvar("empresa", nova);
-    set({ empresa: nova });
+    persistir("empresa", nova);
   },
   removerLogo: () => {
     const nova = { ...get().empresa, logoBase64: "" };
-    salvar("empresa", nova);
-    set({ empresa: nova });
+    persistir("empresa", nova);
   },
 
   // --- Chave Pix ---
   adicionarChavePix: (tipo, valor) => {
     if (!valor.trim()) return false;
     const chave: ChavePix = {
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: gerarId(),
       tipo: tipo as ChavePix["tipo"],
       valor: valor.trim(),
       ativa: get().chavesPix.length === 0,
     };
     const novaLista = [...get().chavesPix, chave];
-    salvar("chavesPix", novaLista);
-    set({ chavesPix: novaLista });
+    persistir("chavesPix", novaLista);
     return true;
   },
   definirChavePixAtiva: (id) => {
@@ -179,46 +164,41 @@ export const useERPStore = create<ERPState>((set, get) => ({
       ...c,
       ativa: c.id === id,
     }));
-    salvar("chavesPix", novaLista);
-    set({ chavesPix: novaLista });
+    persistir("chavesPix", novaLista);
   },
   removerChavePix: (id) => {
     const novaLista = get().chavesPix.filter((c) => c.id !== id);
     if (novaLista.length && !novaLista.some((c) => c.ativa)) {
       novaLista[0].ativa = true;
     }
-    salvar("chavesPix", novaLista);
-    set({ chavesPix: novaLista });
+    persistir("chavesPix", novaLista);
   },
 
   // --- Serviços ---
   adicionarServico: (nome, valor) => {
     const servico: Servico = {
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: gerarId(),
       nome: nome.trim(),
       valor,
     };
     const novaLista = [...get().servicos, servico];
-    salvar("servicos", novaLista);
-    set({ servicos: novaLista });
+    persistir("servicos", novaLista);
   },
   editarServico: (id, nome, valor) => {
     const novaLista = get().servicos.map((s) =>
       s.id === id ? { ...s, nome: nome.trim(), valor } : s
     );
-    salvar("servicos", novaLista);
-    set({ servicos: novaLista });
+    persistir("servicos", novaLista);
   },
   removerServico: (id) => {
     const novaLista = get().servicos.filter((s) => s.id !== id);
-    salvar("servicos", novaLista);
-    set({ servicos: novaLista });
+    persistir("servicos", novaLista);
   },
 
   // --- Clientes ---
   adicionarCliente: (nome, documento, telefone, email) => {
     const cliente: Cliente = {
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: gerarId(),
       nome: nome.trim(),
       documento: documento.trim(),
       telefone: telefone.trim(),
@@ -226,8 +206,7 @@ export const useERPStore = create<ERPState>((set, get) => ({
       criadoEm: new Date().toISOString(),
     };
     const novaLista = [...get().clientes, cliente];
-    salvar("clientes", novaLista);
-    set({ clientes: novaLista });
+    persistir("clientes", novaLista);
   },
   editarCliente: (id, nome, documento, telefone, email) => {
     const novaLista = get().clientes.map((c) =>
@@ -235,76 +214,65 @@ export const useERPStore = create<ERPState>((set, get) => ({
         ? { ...c, nome: nome.trim(), documento: documento.trim(), telefone: telefone.trim(), email: email.trim() }
         : c
     );
-    salvar("clientes", novaLista);
-    set({ clientes: novaLista });
+    persistir("clientes", novaLista);
   },
   removerCliente: (id) => {
     const novaLista = get().clientes.filter((c) => c.id !== id);
-    salvar("clientes", novaLista);
-    set({ clientes: novaLista });
+    persistir("clientes", novaLista);
   },
 
   // --- Vendas ---
   adicionarVenda: (venda) => {
     const novaLista = [venda, ...get().vendas];
-    salvar("vendas", novaLista);
-    set({ vendas: novaLista });
+    persistir("vendas", novaLista);
   },
   removerVenda: (id) => {
     const novaLista = get().vendas.filter((v) => v.id !== id);
-    salvar("vendas", novaLista);
-    set({ vendas: novaLista });
+    persistir("vendas", novaLista);
   },
 
   // --- Agendamentos ---
   adicionarAgendamento: (agendamento) => {
     const novaLista = [agendamento, ...get().agendamentos];
-    salvar("agendamentos", novaLista);
-    set({ agendamentos: novaLista });
+    persistir("agendamentos", novaLista);
   },
   editarAgendamento: (id, dados) => {
     const novaLista = get().agendamentos.map((a) =>
       a.id === id ? { ...a, ...dados } : a
     );
-    salvar("agendamentos", novaLista);
-    set({ agendamentos: novaLista });
+    persistir("agendamentos", novaLista);
   },
   alterarStatusAgendamento: (id, status) => {
     const novaLista = get().agendamentos.map((a) =>
       a.id === id ? { ...a, status } : a
     );
-    salvar("agendamentos", novaLista);
-    set({ agendamentos: novaLista });
+    persistir("agendamentos", novaLista);
   },
   removerAgendamento: (id) => {
     const novaLista = get().agendamentos.filter((a) => a.id !== id);
-    salvar("agendamentos", novaLista);
-    set({ agendamentos: novaLista });
+    persistir("agendamentos", novaLista);
   },
 
   // --- Despesas ---
   adicionarDespesa: (despesa) => {
     const novaLista = [despesa, ...get().despesas];
-    salvar("despesas", novaLista);
-    set({ despesas: novaLista });
+    persistir("despesas", novaLista);
   },
   editarDespesa: (id, dados) => {
     const novaLista = get().despesas.map((d) =>
       d.id === id ? { ...d, ...dados } : d
     );
-    salvar("despesas", novaLista);
-    set({ despesas: novaLista });
+    persistir("despesas", novaLista);
   },
   removerDespesa: (id) => {
     const novaLista = get().despesas.filter((d) => d.id !== id);
-    salvar("despesas", novaLista);
-    set({ despesas: novaLista });
+    persistir("despesas", novaLista);
   },
 
   // --- Colaboradores ---
   adicionarColaborador: (nome, telefone, especialidade, comissaoPercentual) => {
     const colaborador: Colaborador = {
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: gerarId(),
       nome: nome.trim(),
       telefone: telefone.trim(),
       especialidade: especialidade.trim(),
@@ -313,8 +281,7 @@ export const useERPStore = create<ERPState>((set, get) => ({
       criadoEm: new Date().toISOString(),
     };
     const novaLista = [...get().colaboradores, colaborador];
-    salvar("colaboradores", novaLista);
-    set({ colaboradores: novaLista });
+    persistir("colaboradores", novaLista);
   },
   editarColaborador: (id, nome, telefone, especialidade, comissaoPercentual) => {
     const novaLista = get().colaboradores.map((c) =>
@@ -322,20 +289,17 @@ export const useERPStore = create<ERPState>((set, get) => ({
         ? { ...c, nome: nome.trim(), telefone: telefone.trim(), especialidade: especialidade.trim(), comissaoPercentual }
         : c
     );
-    salvar("colaboradores", novaLista);
-    set({ colaboradores: novaLista });
+    persistir("colaboradores", novaLista);
   },
   toggleColaboradorAtivo: (id) => {
     const novaLista = get().colaboradores.map((c) =>
       c.id === id ? { ...c, ativo: !c.ativo } : c
     );
-    salvar("colaboradores", novaLista);
-    set({ colaboradores: novaLista });
+    persistir("colaboradores", novaLista);
   },
   removerColaborador: (id) => {
     const novaLista = get().colaboradores.filter((c) => c.id !== id);
-    salvar("colaboradores", novaLista);
-    set({ colaboradores: novaLista });
+    persistir("colaboradores", novaLista);
   },
 
   // --- Backup ---
@@ -391,8 +355,7 @@ export const useERPStore = create<ERPState>((set, get) => ({
     const base64 = await obterLogoDefault();
     if (base64) {
       const nova = { ...empresaAtual, logoBase64: base64 };
-      salvar("empresa", nova);
-      set({ empresa: nova });
+      persistir("empresa", nova);
     }
   },
 }));

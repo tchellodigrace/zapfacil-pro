@@ -36,7 +36,8 @@ import {
   MessageCircle,
   Send,
 } from "lucide-react";
-import { formatarMoeda, exportarParaCSV, filtrarVendasPorPeriodo, compartilharWhatsApp, type ResultadoWhatsApp } from "@/lib/utils-erp";
+import { dataHojeBR, formatarMoeda, exportarParaCSV, filtrarVendasPorPeriodo } from "@/lib/utils-erp";
+import { compartilharWhatsApp, notificarEnvioWhatsApp } from "@/lib/whatsapp";
 import type { Venda } from "@/types";
 
 interface HistoricoProps {
@@ -131,9 +132,11 @@ export function Historico({ onReemitir }: HistoricoProps) {
       `Forma de Pagamento: ${v.formaPagamento}\n\n` +
       `Por favor, regularize o pagamento. Obrigado!`;
     const resultado = await compartilharWhatsApp(msg);
-    if (resultado === "imagem_enviada") toast.success("Mensagem com logomarca enviada via WhatsApp!");
-    else if (resultado === "imagem_baixada") toast.success("Imagem baixada e mensagem copiada! Anexe a imagem no WhatsApp.");
-    else toast.success("Mensagem de cobranca aberta no WhatsApp!");
+    notificarEnvioWhatsApp(resultado, {
+      imagemEnviada: "Mensagem com logomarca enviada via WhatsApp!",
+      imagemBaixada: "Imagem baixada e mensagem copiada! Anexe a imagem no WhatsApp.",
+      textoApenas: "Mensagem de cobranca aberta no WhatsApp!",
+    });
   };
 
   const handleCobrarTodosPendentes = async () => {
@@ -152,15 +155,16 @@ export function Historico({ onReemitir }: HistoricoProps) {
     const resumo =
       `*RELATORIO DE PENDENCIAS*\n` +
         `Empresa: ${empresa.nome || "Prestador"}\n` +
-        `Data: ${new Date().toLocaleDateString("pt-BR")}\n\n` +
+        `Data: ${dataHojeBR()}\n\n` +
         msgs +
         `\n\nTotal Pendente: *${formatarMoeda(pendentes.reduce((s, v) => s + v.total, 0))}*\n` +
         `Quantidade: ${pendentes.length} fatura(s)`;
 
     const resultado = await compartilharWhatsApp(resumo);
-    if (resultado === "imagem_enviada") toast.success(`Resumo com logomarca de ${pendentes.length} cobranca(s) enviado!`);
-    else if (resultado === "imagem_baixada") toast.success(`Imagem baixada! Anexe no WhatsApp com a mensagem copiada.`);
-    else toast.success(`Resumo de ${pendentes.length} cobranca(s) aberto!`);
+    notificarEnvioWhatsApp(resultado, {
+      imagemEnviada: `Resumo com logomarca de ${pendentes.length} cobranca(s) enviado!`,
+      textoApenas: `Resumo de ${pendentes.length} cobranca(s) aberto!`,
+    });
   };
 
   return (

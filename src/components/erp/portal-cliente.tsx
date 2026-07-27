@@ -15,6 +15,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import type { Venda, Agendamento } from "@/types";
 import { STATUS_AGENDAMENTO } from "@/types";
+import { formatarDataBR, formatarMoeda } from "@/lib/utils-erp";
 import {
   Search,
   ShoppingBag,
@@ -146,22 +147,6 @@ export function PortalCliente() {
       proxAgendamento,
     };
   }, [clienteSelecionado, vendas, agendamentos]);
-
-  function formatarMoeda(valor: number) {
-    return valor.toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
-  }
-
-  function formatarData(data: string) {
-    if (!data) return "";
-    const partes = data.split("-");
-    if (partes.length === 3) {
-      return `${partes[2]}/${partes[1]}/${partes[0]}`;
-    }
-    return data;
-  }
 
   function getStatusInfo(status: string) {
     if (status === "PAGO")
@@ -402,7 +387,7 @@ export function PortalCliente() {
                     <div className="flex items-center gap-3 mt-1.5 flex-wrap">
                       <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                         <Clock className="w-3 h-3" />
-                        {formatarData(dadosCliente.proxAgendamento.data)} às{" "}
+                        {formatarDataBR(dadosCliente.proxAgendamento.data)} às{" "}
                         {dadosCliente.proxAgendamento.hora}
                       </span>
                       <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
@@ -452,7 +437,7 @@ export function PortalCliente() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="text-xs text-gray-400">
-                              {formatarData(venda.data)} às {venda.hora}
+                              {formatarDataBR(venda.data)} às {venda.hora}
                             </span>
                           </div>
                           <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
@@ -512,7 +497,7 @@ export function PortalCliente() {
                             <div className="flex items-center gap-3 mt-1 flex-wrap">
                               <span className="inline-flex items-center gap-1 text-xs text-gray-400">
                                 <Clock className="w-3 h-3" />
-                                {formatarData(ag.data)} às {ag.hora}
+                                {formatarDataBR(ag.data)} às {ag.hora}
                               </span>
                               <span className="inline-flex items-center gap-1 text-xs text-gray-400">
                                 <User className="w-3 h-3" />
@@ -583,7 +568,7 @@ export function PortalCliente() {
                 {/* Status e data */}
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {formatarData(vendaDetalhe.data)} às{" "}
+                    {formatarDataBR(vendaDetalhe.data)} às{" "}
                     {vendaDetalhe.hora}
                   </span>
                   <Badge
